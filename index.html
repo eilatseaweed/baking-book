@@ -447,7 +447,7 @@ $('#detail').onclick=async e=>{
 $('#detail').addEventListener('submit',async e=>{e.preventDefault();const r=recipes.find(x=>x.id===openId),v=$('#d-tip').value.trim();if(!r||!v)return;
   const d=new Date();await patch(r,{tips:[...(r.tips||[]),{t:v,d:d.toLocaleDateString('he-IL')}]});});
 function recipeText(r){return `${r.title}\nמצרכים:\n${(r.ingr||[]).join('\n')}\nהכנה:\n${(r.steps||[]).join('\n')}\nתנור: ${r.oven||''} תבנית: ${r.pan||''}`}
-async function patch(r,ch){if(!db)return toast('השמירה לא זמינה כרגע');const body={...r,...ch};delete body.id;try{await db.doc('recipes/'+r.id).set(body)}catch(e){toast('השמירה נכשלה')}}
+async function patch(r,ch){if(!db)return toast('השמירה לא זמינה כרגע');const body={...r,...ch};delete body.id;try{await db.doc('recipes/'+r.id).set(body)}catch(e){toast('השמירה נכשלה: '+(e?.message||''))}}
 
 /* ---------- editor ---------- */
 $('#f-cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
@@ -466,7 +466,7 @@ $('#ed').onsubmit=async e=>{e.preventDefault();if(!db)return toast('השמירה
   const body={...old,...r,created:old.created||Date.now(),updated:Date.now()};delete body.id;
   $('#b-save').disabled=true;
   try{await db.doc('recipes/'+id).set(body);toast('נשמר');fillForm({});scale=1;panK=1;checks={};openId=id;location.hash='#recipes';renderDetail();scrollTo(0,0)}
-  catch(err){toast(err?.code==='quota_exceeded'?'אין מקום לשמור עוד':'השמירה נכשלה, נסו שוב')}
+  catch(err){toast(err?.code==='quota_exceeded'?'אין מקום לשמור עוד':'השמירה נכשלה: '+(err?.message||'נסו שוב'))}
   $('#b-save').disabled=false};
 
 /* ---------- AI helpers ---------- */
