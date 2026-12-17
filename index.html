@@ -15,6 +15,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+html{overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,p,li,b,span,h1,h2,h3{overflow-wrap:anywhere}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Secular One",Rubik,sans-serif;font-weight:400;line-height:1.1;margin:0 0 .4em}
 h2{font-size:clamp(26px,4vw,36px)}h3{font-size:21px}
@@ -134,12 +136,13 @@ nav a[aria-current=page]{background:var(--butter);color:#2b1a12}
   <p id="aiMsg" class="mut" role="status"></p>
 
   <form id="ed" class="card" style="margin-top:24px">
-    <div class="row" style="justify-content:space-between"><h3 id="edTitle" style="margin:0">כתיבה ועריכה ידנית</h3><button type="button" id="b-clear">טופס ריק</button></div>
+    <div class="row" style="justify-content:space-between"><h3 id="edTitle" style="margin:0">כתיבה ועריכה ידנית</h3><button type="button" id="b-clear">טופס ריק</button><button type="button" id="b-cancel" hidden>ביטול עריכה</button></div>
+    <p id="edHint" class="mut" hidden style="margin:6px 0 0">משנים מה שצריך ולוחצים "שמירת השינויים" בתחתית הטופס.</p>
     <div class="grid2">
       <div>
         <label for="f-title">שם המאפה</label><input id="f-title" required>
         <div class="grid2" style="gap:10px">
-          <div><label for="f-cat">קטגוריה</label><select id="f-cat"></select></div>
+          <div><label for="f-cat">קטגוריה</label><input id="f-cat" list="catList" placeholder="בוחרים מהרשימה או כותבים חדשה"><datalist id="catList"></datalist></div>
           <div><label for="f-serv">כמות / מנות</label><input id="f-serv" placeholder="תבנית 24, 12 מנות"></div>
           <div><label for="f-time">זמן כולל</label><input id="f-time" placeholder="שעה וחצי"></div>
           <div><label for="f-oven">תנור</label><input id="f-oven" placeholder="170°C טורבו"></div>
@@ -374,7 +377,8 @@ body.has-tm{padding-bottom:100px}body.has-tm #cook .body{padding-bottom:84px}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
-const CATS=['עוגות','עוגיות','עוגות שמרים','לחמים','טארטים ופאי','קינוחים','אחר'];
+const CATS=['עוגות','עוגיות','מאפינס','עוגות שמרים','לחמים','מאפים מלוחים','טארטים ופאי','קינוחים','אחר'];
+const allCats=()=>{const x=[...new Set(recipes.map(r=>String(r.cat||'').trim()).filter(c=>c&&!CATS.includes(c)))].sort((a,b)=>a.localeCompare(b,'he'));return [...CATS.slice(0,-1),...x,'אחר']};
 let db=null,assets=null,sample=null,canImg=false,canWeb=false;
 let recipes=[],photos=[],shop=[],shopLoaded=false,recLoaded=false;
 let cat='הכול',openId=null,scale=1,panK=1,checks={},showG=false;
@@ -403,12 +407,14 @@ const ART={
 'עוגיות':['#ffb9c6','<ellipse cx="50" cy="63" rx="30" ry="4" fill="#000" opacity=".15"/><circle cx="50" cy="38" r="25" fill="#d99a5b"/><circle cx="50" cy="38" r="25" fill="none" stroke="#b87a3e" stroke-width="3"/><circle cx="41" cy="30" r="3.5" fill="#3b2015"/><circle cx="58" cy="34" r="3" fill="#3b2015"/><circle cx="46" cy="46" r="3" fill="#3b2015"/><circle cx="60" cy="47" r="2.5" fill="#3b2015"/><circle cx="36" cy="41" r="2.5" fill="#3b2015"/>'],
 'עוגות שמרים':['#ffe3a3','<ellipse cx="50" cy="62" rx="36" ry="5" fill="#000" opacity=".15"/><path d="M16 58q0-26 34-26t34 26z" fill="#c98a45"/><path d="M24 56q4-16 12-18M38 56q3-18 12-21M52 56q2-18 12-20M66 56q1-12 8-15" stroke="#7a4a22" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M22 44q28-14 56 0" stroke="#f6c99a" stroke-width="2" fill="none" opacity=".7"/>'],
 'לחמים':['#f2d4b6','<ellipse cx="50" cy="62" rx="38" ry="5" fill="#000" opacity=".15"/><path d="M14 58q-2-30 36-30t36 30z" fill="#c98a45"/><path d="M14 58h72" stroke="#a86b30" stroke-width="3"/><path d="M30 46l8-10M46 46l8-11M62 46l8-10" stroke="#f6dcb8" stroke-width="3.5" stroke-linecap="round"/>'],
+'מאפינס':['#cdebd0','<ellipse cx="50" cy="65" rx="24" ry="4" fill="#000" opacity=".15"/><path d="M33 40h34l-5 24H38z" fill="#ff5a78"/><path d="M38 40l3 24M45 40l1.5 24M52 40v24M59 40l-1.5 24M64 40l-2.5 24" stroke="#c8264a" stroke-width="1.5"/><path d="M28 42q0-22 22-22t22 22q-3 3-6 0-3 3-6 0-3 3-6 0-3 3-4 0-3 3-6 0-3 3-6 0-3 3-6 0z" fill="#c98a45"/><circle cx="42" cy="30" r="2.5" fill="#3b2015"/><circle cx="54" cy="27" r="2.5" fill="#3b2015"/><circle cx="58" cy="35" r="2.5" fill="#3b2015"/><circle cx="46" cy="37" r="2.5" fill="#3b2015"/>'],
+'מאפים מלוחים':['#d7e8f5','<ellipse cx="50" cy="63" rx="36" ry="4" fill="#000" opacity=".15"/><path d="M14 60L50 22l36 38z" fill="#e2a656"/><path d="M14 60L50 22l36 38z" fill="none" stroke="#b97a30" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 60q28-6 56 0" stroke="#f6d39a" stroke-width="3" fill="none"/><g fill="#fff4dc"><ellipse cx="44" cy="40" rx="1.6" ry="1"/><ellipse cx="53" cy="37" rx="1.6" ry="1"/><ellipse cx="49" cy="46" rx="1.6" ry="1"/><ellipse cx="58" cy="45" rx="1.6" ry="1"/><ellipse cx="40" cy="49" rx="1.6" ry="1"/><ellipse cx="62" cy="52" rx="1.6" ry="1"/></g>'],
 'טארטים ופאי':['#ffc9a8','<ellipse cx="50" cy="62" rx="38" ry="5" fill="#000" opacity=".15"/><ellipse cx="50" cy="48" rx="36" ry="13" fill="#d99a5b"/><ellipse cx="50" cy="45" rx="30" ry="9" fill="#ff5a78"/><circle cx="40" cy="44" r="3" fill="#c8264a"/><circle cx="52" cy="42" r="3" fill="#c8264a"/><circle cx="60" cy="47" r="3" fill="#c8264a"/><circle cx="46" cy="49" r="3" fill="#c8264a"/>'],
 'קינוחים':['#ffd6e0','<ellipse cx="50" cy="64" rx="18" ry="3" fill="#000" opacity=".15"/><path d="M32 22h36l-6 40H38z" fill="#fff" opacity=".7"/><path d="M34 32h32l-1.5 10h-29z" fill="#ff5a78"/><path d="M35.5 42h29l-2 10h-25z" fill="#fff3e0"/><path d="M37.5 52h25l-1 10h-23z" fill="#7a4a22"/><circle cx="50" cy="24" r="5" fill="#ff5a78"/><path d="M50 19q3-5 6-3" stroke="#4c9a4a" stroke-width="2" fill="none"/>'],
 'אחר':['#e8d7ff','<ellipse cx="50" cy="63" rx="32" ry="4" fill="#000" opacity=".15"/><path d="M18 36h64q-2 26-32 26T18 36z" fill="#ff5a78"/><path d="M18 36h64" stroke="#c8264a" stroke-width="3"/><path d="M58 34l16-24" stroke="#8a6a55" stroke-width="3" stroke-linecap="round"/><path d="M40 34q4-8 10-6t8 6" fill="#fff"/>']};
 function phArt(cat){const[bg,g]=ART[cat]||ART['אחר'];return `<div class="ph" style="background:${bg}"><svg viewBox="0 0 100 75" aria-hidden="true">${g}</svg></div>`}
 
-function renderCats(){$('#cats').innerHTML=['הכול','מועדפים',...CATS].map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}
+function renderCats(){const ac=allCats();$('#catList').innerHTML=ac.map(c=>`<option value="${esc(c)}">`).join('');$('#cats').innerHTML=['הכול','מועדפים',...ac].map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;renderCats();renderList()};
 $('#r-q').oninput=()=>renderList();
 function renderList(){
@@ -494,7 +500,7 @@ $('#detail').onclick=async e=>{
     panK=panArea(T)/panArea(F);renderDetail()}
   else if(id==='d-panx'){panK=1;panT={s:panF.s,a:'',b:''};renderDetail()}
   else if(id==='d-fav'){await patch(r,{fav:!r.fav})}
-  else if(id==='d-edit'){fillForm(r);location.hash='#add';$('#ed').scrollIntoView()}
+  else if(id==='d-edit'){fillForm(r);location.hash='#add';show();scrollTo(0,0);setTimeout(()=>{const y=$('#ed').getBoundingClientRect().top+scrollY-80;scrollTo({top:y,behavior:'smooth'})},60)}
   else if(id==='d-del'){if(t.dataset.sure){await db?.doc('recipes/'+r.id).delete();openId=null;toast('המתכון נמחק');renderDetail()}else{t.dataset.sure=1;t.textContent='בטוח? לחצו שוב';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='מחיקה'}},4000)}}
   else if(id==='d-shop'){addShop((r.ingr||[]).filter(l=>!/:$/.test(l)).map(l=>scaleLine(l,scale*panK)));toast('נוסף לרשימת הקניות')}
   else if(id==='d-ai'){const out=$('#d-aiout');out.className='ai';out.textContent='חושב...';
@@ -507,15 +513,16 @@ function recipeText(r){return `${r.title}\nמצרכים:\n${(r.ingr||[]).join('\
 async function patch(r,ch){if(!db)return toast('השמירה לא זמינה כרגע');const body={...r,...ch};delete body.id;try{await db.doc('recipes/'+r.id).set(body)}catch(e){toast('השמירה נכשלה: '+(e?.message||''))}}
 
 /* ---------- editor ---------- */
-$('#f-cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+
 const F={title:'f-title',cat:'f-cat',servings:'f-serv',time:'f-time',oven:'f-oven',pan:'f-pan',notes:'f-notes',source:'f-src'};
 function fillForm(r,keepId){if(!keepId)editId=r.id||null;for(const k in F)$('#'+F[k]).value=r[k]||(k==='cat'?'עוגות':'');
-  if(r.cat&&!CATS.includes(r.cat))$('#f-cat').value='אחר';
   $('#f-prep').value=(r.prep||[]).join('\n');$('#f-ingr').value=(r.ingr||[]).join('\n');$('#f-steps').value=(r.steps||[]).join('\n');
-  $('#edTitle').textContent=editId?'עריכת מתכון':'כתיבה ועריכה ידנית';$('#saveMsg').textContent=''}
+  const ed=!!editId;$('#edTitle').textContent=ed?'עריכת: '+(r.title||''):'כתיבה ועריכה ידנית';$('#saveMsg').textContent='';
+  $('#b-cancel').hidden=!ed;$('#b-clear').hidden=ed;$('#edHint').hidden=!ed;$('#b-save').textContent=ed?'שמירת השינויים':'שמירה';$$('#v-add > .wrap > h2, #v-add > .wrap > p.mut, #v-add .modes').forEach(x=>x.hidden=ed)}
 function readForm(){const r={};for(const k in F)r[k]=$('#'+F[k]).value.trim();
   r.prep=lines($('#f-prep').value);r.ingr=lines($('#f-ingr').value).map(l=>l.replace(/^[-•*·]\s*/,''));r.steps=lines($('#f-steps').value).map(l=>l.replace(/^(\d+[.)]|[-•*·])\s*/,''));return r}
 $('#b-clear').onclick=()=>fillForm({});
+$('#b-cancel').onclick=()=>{const id=editId;fillForm({});if(id&&recipes.some(x=>x.id===id)){openId=id;location.hash='#recipes';renderDetail();scrollTo(0,0)}};
 $('#newBtn').onclick=()=>fillForm({});
 $('#ed').onsubmit=async e=>{e.preventDefault();if(!db)return toast('השמירה לא זמינה כרגע');
   const r=readForm();if(!r.title)return toast('צריך שם למאפה');
@@ -694,7 +701,7 @@ function gramsOf(line){if(/גרם|ג['׳]|ק["״]ג/.test(line))return null;cons
 const f2c=f=>Math.round((f-32)*5/9/5)*5;
 function tempC(s){s=String(s||'');if(!showG)return s;return s.replace(/(\d{3})\s*°?\s*(?:F|פרנהייט)/g,(m,f)=>`${m} (${f2c(+f)}°C)`)}
 const iso=t=>t.replace(/\d+(?:[.,]\d+)?(?:\s*\/\s*\d+|\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]/g,m=>'\u2066'+m+'\u2069');
-function ingHtml(l,k){const s=scaleLine(l,k);const g=showG&&gramsOf(s);return iso(esc(s))+(g?` <span class="g">≈ ${g} גרם</span>`:'')}
+function ingHtml(l,k){const s=scaleLine(l,k);const g=showG&&gramsOf(s);return esc(iso(s))+(g?` <span class="g">≈ ${g} גרם</span>`:'')}
 $('#cv-i').innerHTML=[...DENS,...TSP].map(([k])=>k).sort((a,b)=>a.localeCompare(b,'he')).map(k=>`<option>${k}</option>`).join('');
 $('#cv-i').value='קמח';
 function conv(){const q=+$('#cv-q').value||0,u=$('#cv-u').value,pc=perCup($('#cv-i').value);
@@ -874,7 +881,7 @@ async function start(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll()});
   setInterval(()=>{if(!document.hidden)refreshAll()},60000);
   const tm=setTimeout(()=>status('הנתונים עדיין לא נטענו. ייתכן שאין חיבור כרגע.'),10000);
-  db.collection('recipes').onSnapshot(s=>{recipes=s.docs.map(d=>({...d.data(),id:d.id}));recLoaded=true;clearTimeout(tm);status('');renderList();fillSelects();renderDetail()},()=>{clearTimeout(tm);status('לא הצלחתי לטעון את המתכונים.')});
+  db.collection('recipes').onSnapshot(s=>{recipes=s.docs.map(d=>({...d.data(),id:d.id}));recLoaded=true;clearTimeout(tm);status('');renderCats();renderList();fillSelects();renderDetail()},()=>{clearTimeout(tm);status('לא הצלחתי לטעון את המתכונים.')});
   db.collection('photos').onSnapshot(s=>{photos=s.docs.map(d=>({...d.data(),id:d.id}));renderGal();if(openId)renderDetail()},()=>{});
   db.doc('lists/shopping').onSnapshot(s=>{shopLoaded=true;shop=s.exists?(s.data().items||[]).map(x=>({...x})):[];renderShop()},()=>{shopLoaded=true});
   assets={async upload(blob){const path=crypto.randomUUID()+'.jpg';const{error}=await sb.storage.from('photos').upload(path,blob,{contentType:blob.type||'image/jpeg'});if(error)throw{message:error.message};return{id:path,url:sb.storage.from('photos').getPublicUrl(path).data.publicUrl}},
