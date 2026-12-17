@@ -33,7 +33,7 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 .card{background:var(--soft);border-radius:18px;padding:18px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
 [hidden]{display:none!important}
-#toast{position:fixed;inset-inline:16px;bottom:16px;margin:auto;max-width:520px;background:var(--cocoa);color:#fff;padding:12px 16px;border-radius:14px;z-index:9}
+#toast{position:fixed;inset-inline:16px;top:16px;margin:auto;max-width:520px;background:var(--cocoa);color:#fff;padding:12px 16px;border-radius:14px;z-index:9}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -295,7 +295,8 @@ footer .mut{color:#d8bfb2}
 #cook{position:fixed;inset:0;z-index:8;background:#2a160e;color:#fff;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(5vw,16px) 16px}
 #cook .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #cook .top b{font:20px "Secular One"}
-#cook .body{flex:1;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;max-width:900px;width:100%;margin:0 auto;padding-block:16px}
+#cook .body{flex:1;overflow-y:auto;display:flex;flex-direction:column;max-width:900px;width:100%;margin:0 auto;padding-block:16px}
+#cook .body>:first-child{margin-top:auto}#cook .body>:last-child{margin-bottom:auto}
 #cook .step{font-size:clamp(24px,4.4vw,38px);line-height:1.35}
 #cook .lbl{color:#ffd45c;font:22px "Secular One";margin-bottom:12px}
 #cook button{background:transparent;color:#fff;border-color:#6b4535}
@@ -304,7 +305,7 @@ footer .mut{color:#d8bfb2}
 #cook .nav{display:flex;gap:10px;max-width:900px;width:100%;margin:0 auto}#cook .nav button{flex:1;min-height:56px;font-size:18px;justify-content:center}
 #cook .prog{background:#5a3527}
 #tmr{position:fixed;inset-inline-end:12px;bottom:12px;pointer-events:none;z-index:10;display:flex;flex-direction:column;gap:6px;max-width:300px}
-.tmc,#tmAdd{pointer-events:auto}
+.tmc{pointer-events:auto}
 body.cooking #tmr{bottom:84px}
 .tmc{background:var(--cocoa);color:#fff;border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 18px #0005}
 .tmc b{font:24px "Secular One";font-variant-numeric:tabular-nums}
@@ -312,8 +313,7 @@ body.cooking #tmr{bottom:84px}
 .tmc button{min-height:36px;padding:2px 10px;background:transparent;color:#fff;border-color:#6b4535;font-size:14px}
 .tmc.ring{background:var(--pink);animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.04)}}
-#tmAdd{display:flex;gap:6px;background:var(--cocoa);border-radius:16px;padding:6px}
-#tmAdd input{width:70px;min-height:36px;padding:4px 8px}#tmAdd button{min-height:36px;padding:2px 10px;background:var(--butter);color:#2b1a12;border:0}
+body.has-tm{padding-bottom:100px}body.has-tm #cook .body{padding-bottom:84px}
 </style>
 <div id="cook" hidden>
   <div class="top"><b id="ck-t"></b><button id="ck-x">יציאה</button></div>
@@ -322,8 +322,7 @@ body.cooking #tmr{bottom:84px}
   <div class="nav"><button id="ck-prev">הקודם</button><button class="pri" id="ck-next">בוצע, הבא</button></div>
 </div>
 <div id="tmr"><div id="tmList" style="display:contents"></div>
-  <form id="tmAdd" hidden><input id="tm-min" type="number" inputmode="numeric" placeholder="דקות" aria-label="דקות לטיימר"><button>טיימר</button></form>
-</div>
+  </div>
 
 <style>
 #login{position:fixed;inset:0;z-index:11;background:var(--cocoa);color:#fff;display:grid;place-items:center;padding:16px}
@@ -389,7 +388,7 @@ function openRecipe(id){if(openId!==id){scale=1;panK=1;checks={}}openId=id;locat
 /* ---------- recipe detail (checklist) ---------- */
 function renderDetail(){
   const r=recipes.find(x=>x.id===openId);
-  $('#browse').hidden=!!r;$('#detail').hidden=!r;$('#tmAdd').hidden=!r;if(!r)return;
+  $('#browse').hidden=!!r;$('#detail').hidden=!r;if(!r)return;
   const k=scale*panK,ingr=r.ingr||[],steps=r.steps||[];
   const nI=ingr.filter(l=>!/:$/.test(l)).length,tot=nI+steps.length,done=Object.keys(checks).length;
   const dia=(String(r.pan||'').match(/(\d+)\s*(?:ס["״']?מ|cm)/)||[])[1]||'';
@@ -405,11 +404,12 @@ function renderDetail(){
     <div class="row"><b>כמויות:</b>${[[.5,'חצי'],[1,'רגיל'],[1.5,'פי 1.5'],[2,'פי 2']].map(([v,n])=>`<button data-s="${v}" class="${scale===v?'on':''}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:10px"><b>המרת תבנית עגולה:</b> מ־<input id="d-from" type="number" value="${esc(dia)}" style="width:80px"> ל־<input id="d-to" type="number" style="width:80px"> ס״מ <button id="d-pan">חישוב</button>${panK!==1?`<span class="mut">מכפיל ${panK.toFixed(2)}</span>`:''}</div>
   </div>
-  <div class="row" style="margin-bottom:14px"><button class="pri" id="d-cook">מצב בישול</button><button id="d-g" class="${showG?'on':''}">${showG?'הסתרת גרמים':'הצגה בגרמים'}</button></div>
+  <div class="row" style="margin-bottom:14px"><button class="pri" id="d-cook">מצב בישול</button><button id="d-g" class="${showG?'on':''}">${showG?'הסתרת גרמים':'הצגה בגרמים'}</button>
+    <form id="tmAdd" class="row" style="gap:6px"><input id="tm-min" type="number" inputmode="numeric" placeholder="דקות" aria-label="דקות לטיימר" style="width:90px"><button>טיימר ידני</button></form></div>
   <div class="row" style="justify-content:space-between"><b>התקדמות: ${done} מתוך ${tot}</b><button id="d-reset">איפוס סימונים</button></div>
   <div class="prog"><i style="width:${tot?done/tot*100:0}%"></i></div>
   <div class="grid2">
-    <div><h3>מצרכים${k!==1?` (×${fmt(k)})`:''}</h3><ul class="ck">${ingr.map((l,i)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${i}" class="${checks['i'+i]?'done':''}"><span class="box">${checks['i'+i]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>
+    <div><h3>מצרכים${k!==1?` (פי ${iso(fmt(k))})`:''}</h3><ul class="ck">${ingr.map((l,i)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${i}" class="${checks['i'+i]?'done':''}"><span class="box">${checks['i'+i]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>
       <button id="d-shop" style="margin-top:12px">הוספת המצרכים לרשימת הקניות</button></div>
     <div><h3>שלבי הכנה</h3><ul class="ck">${steps.map((l,i)=>`<li data-k="s${i}" class="${checks['s'+i]?'done':''}"><span class="box">${checks['s'+i]?'✓':''}</span><span class="n">${i+1}</span><span class="x">${esc(tempC(l))}${tmBtn(l)}</span></li>`).join('')}</ul></div>
   </div>
@@ -629,7 +629,8 @@ function gramsOf(line){if(/גרם|ג['׳]|ק["״]ג/.test(line))return null;cons
   if(pc)return rg(cups*pc);return /^מ/.test(u)?rg(q):null}
 const f2c=f=>Math.round((f-32)*5/9/5)*5;
 function tempC(s){s=String(s||'');if(!showG)return s;return s.replace(/(\d{3})\s*°?\s*(?:F|פרנהייט)/g,(m,f)=>`${m} (${f2c(+f)}°C)`)}
-function ingHtml(l,k){const s=scaleLine(l,k);const g=showG&&gramsOf(s);return esc(s)+(g?` <span class="g">≈ ${g} גרם</span>`:'')}
+const iso=t=>t.replace(/\d+(?:[.,]\d+)?(?:\s*\/\s*\d+|\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]/g,m=>'\u2066'+m+'\u2069');
+function ingHtml(l,k){const s=scaleLine(l,k);const g=showG&&gramsOf(s);return iso(esc(s))+(g?` <span class="g">≈ ${g} גרם</span>`:'')}
 $('#cv-i').innerHTML=[...DENS,...TSP].map(([k])=>k).sort((a,b)=>a.localeCompare(b,'he')).map(k=>`<option>${k}</option>`).join('');
 $('#cv-i').value='קמח';
 function conv(){const q=+$('#cv-q').value||0,u=$('#cv-u').value,pc=perCup($('#cv-i').value);
@@ -655,10 +656,11 @@ function renderTimers(){const now=Date.now();let ringing=false;
   for(const t of timers){if(!t.paused&&!t.ring&&t.end<=now)t.ring=true;if(t.ring)ringing=true}
   if(ringing&&now-lastBeep>2000){lastBeep=now;beep()}
   $('#tmList').innerHTML=timers.map(t=>`<div class="tmc ${t.ring?'ring':''}"><b>${t.ring?'0:00':mmss(t.paused?t.left:t.end-now)}</b><span>${esc(t.label)}${t.ring?'<br>הזמן נגמר!':''}</span>${t.ring?'':`<button data-tp="${t.id}">${t.paused?'המשך':'השהיה'}</button>`}<button data-tx="${t.id}">${t.ring?'עצירה':'ביטול'}</button></div>`).join('');
+  document.body.classList.toggle('has-tm',timers.length>0);
   if(!timers.length&&tick){clearInterval(tick);tick=null}}
 $('#tmList').onclick=e=>{const t=e.target,id=+(t.dataset.tp||t.dataset.tx);const x=timers.find(y=>y.id===id);if(!x)return;
   if(t.dataset.tx)timers=timers.filter(y=>y!==x);else if(x.paused){x.end=Date.now()+x.left;x.paused=false}else{x.left=x.end-Date.now();x.paused=true}renderTimers()};
-$('#tmAdd').onsubmit=e=>{e.preventDefault();const m=+$('#tm-min').value;if(m>0){const r=recipes.find(x=>x.id===openId);startTimer(m,(r?r.title+' · ':'')+'טיימר ידני');$('#tm-min').value=''}};
+$('#detail').addEventListener('submit',e=>{if(e.target.id!=='tmAdd')return;e.preventDefault();e.stopImmediatePropagation();const m=+$('#tm-min').value;if(m>0){const r=recipes.find(x=>x.id===openId);startTimer(m,(r?r.title+' · ':'')+'טיימר ידני');$('#tm-min').value=''}},true);
 
 /* ---------- cooking mode ---------- */
 let ck=null,wl=null;
@@ -669,7 +671,7 @@ function closeCook(){ck=null;$('#cook').hidden=true;document.body.style.overflow
 function renderCook(){if(!ck)return;const r=ck.r,steps=r.steps||[],k=scale*panK,n=steps.length+1,i=ck.i;
   $('#ck-t').textContent=r.title;$('#ck-p').style.width=(i/(n-1||1))*100+'%';
   if(i===0){const ingr=r.ingr||[];
-    $('#ck-b').innerHTML=`<div class="lbl">מכינים הכול מראש${k!==1?` · כמויות ×${fmt(k)}`:''}</div>${(r.prep||[]).length?`<div class="prep">${r.prep.map(p=>`<div>${esc(p)}</div>`).join('')}</div>`:''}<ul class="ck">${ingr.map((l,j)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${j}" class="${checks['i'+j]?'done':''}"><span class="box">${checks['i'+j]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>`}
+    $('#ck-b').innerHTML=`<div class="lbl">מכינים הכול מראש${k!==1?` · כמויות פי ${iso(fmt(k))}`:''}</div>${(r.prep||[]).length?`<div class="prep">${r.prep.map(p=>`<div>${esc(p)}</div>`).join('')}</div>`:''}<ul class="ck">${ingr.map((l,j)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${j}" class="${checks['i'+j]?'done':''}"><span class="box">${checks['i'+j]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>`}
   else{const s=steps[i-1];$('#ck-b').innerHTML=`<div class="lbl">שלב ${i} מתוך ${steps.length}${checks['s'+(i-1)]?' · בוצע':''}</div><div class="step">${esc(tempC(s))}</div><div style="margin-top:18px">${tmBtn(s)}</div>`}
   $('#ck-prev').disabled=i===0;$('#ck-next').textContent=i===0?'הכול מוכן, מתחילים':i===n-1?'סיום':'בוצע, הבא'}
 $('#ck-b').onclick=e=>{const t=e.target;if(t.dataset.tm){startTimer(+t.dataset.tm,ck.r.title+' · שלב '+ck.i);return}
