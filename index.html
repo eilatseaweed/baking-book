@@ -51,7 +51,7 @@ nav a{flex:none;color:#f0d9cc;text-decoration:none;padding:10px 14px;border-radi
 nav a[aria-current=page]{background:var(--butter);color:#2b1a12}
 </style>
 <header class="band"><div class="wrap">
-  <div><h1>ספר האפייה של דידי</h1><p>מתכונים, תמונות ומעבדה לניסויים חדשים</p></div>
+  <div><h1>ספר האפייה של דידי</h1><p>מתכונים, תמונות ומעבדה לניסויים חדשים · <a href="#about" id="aboutLink" style="color:#ffd45c">על דידי <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.8 4.5 6.6 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#ff5a78"/></svg></a></p></div>
   <svg viewBox="0 0 140 110" aria-hidden="true">
     <ellipse cx="70" cy="100" rx="60" ry="7" fill="#000" opacity=".25"/>
     <path d="M20 50 L120 50 L120 96 L20 96 Z" fill="#f6c99a"/>
@@ -284,6 +284,26 @@ footer h3{color:#fff}footer button,footer label.btn{background:transparent;color
 footer button.pri{background:var(--butter);border-color:var(--butter);color:#2b1a12}
 footer .mut{color:#d8bfb2}
 </style>
+<style>
+#about-card{background:var(--pink);color:#fff}
+#about-card .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+#about-card p{font-size:18px;line-height:1.6;margin:0 0 10px;max-width:62ch}
+#about-card .sig{font:28px "Secular One";margin-top:6px}
+#about-card .big{font-size:clamp(70px,14vw,130px);line-height:1}
+@media(max-width:600px){#about-card .wrap{grid-template-columns:1fr}#about-card .big{order:-1}}
+</style>
+<section id="about-card" class="band"><div class="wrap">
+  <div>
+    <h2>אודות</h2>
+    <p><b>דידי (עדי) סלומון</b> היא האישה הכי יפה בעולם, וגם האופה הכי מוכשרת בו.</p>
+    <p>מאז שהקמנו משפחה היא אופה ומבשלת באהבה גדולה לבעלה ולמשפחה מאפים ותבשילים הידועים ברחבי העולם (או לפחות ברחבי הבית) באיכותם הגבוהה, בטעמם המשובח וברמת הגימור המוקפדת.</p>
+    <p>כל המאפים מיוצרים מחומרי גלם איכותיים בלבד, ללא תוספי טעם מלאכותיים, ובטח שבלי מרגרינה!</p>
+    <p>דידי היקרה, אני אוהב אותך, וזו המתנה שלי בשבילך <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" style="vertical-align:-0.12em"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.8 4.5 6.6 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#fff"/></svg></p>
+    <div class="sig">איתן</div>
+  </div>
+  <div class="big"><svg viewBox="0 0 24 24" width="1em" height="1em" style="filter:drop-shadow(0 6px 0 rgba(0,0,0,.12))" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.8 4.5 6.6 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.8 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#fff"/></svg></div>
+</div></section>
+
 <footer class="band"><div class="wrap">
   <h3>גיבוי והעברה</h3>
   <p class="mut" style="max-width:70ch">שומרים את כל המתכונים, הטיפים ורשימת הקניות לקובץ אחד, ואפשר להעלות אותו לאפליקציה אחרת או לשחזר ממנו. התמונות עצמן לא נכללות בקובץ.</p>
@@ -362,6 +382,7 @@ function status(m){const s=$('#status');s.textContent=m||'';s.hidden=!m}
 const TABS=['recipes','add','photos','lab','pantry'];
 function show(){let t=location.hash.slice(1);if(!TABS.includes(t))t='recipes';$$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);$$('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+t?'page':'false'))}
 addEventListener('hashchange',show);show();
+$('#aboutLink').onclick=e=>{e.preventDefault();$('#about-card').scrollIntoView({behavior:'smooth'})};
 
 /* ---------- numbers & scaling ---------- */
 const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
