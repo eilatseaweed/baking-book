@@ -71,11 +71,11 @@ nav a[aria-current=page]{background:var(--butter);color:#2b1a12}
 
 <!-- ============ RECIPES ============ -->
 <style>
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px;margin-top:16px}
-.rc{background:var(--soft);border-radius:18px;overflow:hidden;cursor:pointer;border:0;padding:0;text-align:start;display:block;width:100%;color:var(--ink)}
-.rc .ph{aspect-ratio:4/3;background:var(--butter);display:grid;place-items:center;font:40px "Secular One";color:var(--cocoa)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:12px;margin-top:16px}
+.rc{background:var(--soft);border-radius:18px;overflow:hidden;cursor:pointer;border:0;padding:0;text-align:start;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;color:var(--ink)}
+.rc .ph{aspect-ratio:4/3;display:grid;place-items:center}.rc .ph svg{width:78%;height:auto}
 .rc img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
-.rc .t{padding:10px 14px 14px}.rc b{display:block;font-size:18px}
+.rc .t{padding:8px 12px 12px}.rc b{display:block;font-size:16px;line-height:1.3}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.chips button{flex:none;border-radius:999px;min-height:40px}
 .empty{text-align:center;padding:48px 16px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.pills span{background:var(--soft);border-radius:999px;padding:6px 12px;font-size:15px}
@@ -370,6 +370,16 @@ function fmt(n){if(n>=20)return String(Math.round(n));const w=Math.floor(n),f=n-
 function scaleLine(s,k){if(k===1||/:$/.test(s))return s;return s.replace(NUM,m=>fmt(parseNum(m)*k))}
 
 /* ---------- recipe list ---------- */
+const ART={
+'עוגות':['#ffd45c','<ellipse cx="50" cy="62" rx="36" ry="5" fill="#000" opacity=".15"/><path d="M18 34h64v26H18z" fill="#f6c99a"/><path d="M18 42h64v4H18zM18 51h64v4H18z" fill="#ff5a78"/><path d="M70 34h12v26H70z" fill="#000" opacity=".1"/><path d="M15 34q8-9 16 0 8-9 17 0 8-9 17 0 8-9 17 0z" fill="#fff"/><path d="M45 22q5-11 10 0 1 8-5 9-6-1-5-9z" fill="#ff5a78"/><path d="M48 14q2-4 4 0l-2 4z" fill="#4c9a4a"/>'],
+'עוגיות':['#ffb9c6','<ellipse cx="50" cy="63" rx="30" ry="4" fill="#000" opacity=".15"/><circle cx="50" cy="38" r="25" fill="#d99a5b"/><circle cx="50" cy="38" r="25" fill="none" stroke="#b87a3e" stroke-width="3"/><circle cx="41" cy="30" r="3.5" fill="#3b2015"/><circle cx="58" cy="34" r="3" fill="#3b2015"/><circle cx="46" cy="46" r="3" fill="#3b2015"/><circle cx="60" cy="47" r="2.5" fill="#3b2015"/><circle cx="36" cy="41" r="2.5" fill="#3b2015"/>'],
+'עוגות שמרים':['#ffe3a3','<ellipse cx="50" cy="62" rx="36" ry="5" fill="#000" opacity=".15"/><path d="M16 58q0-26 34-26t34 26z" fill="#c98a45"/><path d="M24 56q4-16 12-18M38 56q3-18 12-21M52 56q2-18 12-20M66 56q1-12 8-15" stroke="#7a4a22" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M22 44q28-14 56 0" stroke="#f6c99a" stroke-width="2" fill="none" opacity=".7"/>'],
+'לחמים':['#f2d4b6','<ellipse cx="50" cy="62" rx="38" ry="5" fill="#000" opacity=".15"/><path d="M14 58q-2-30 36-30t36 30z" fill="#c98a45"/><path d="M14 58h72" stroke="#a86b30" stroke-width="3"/><path d="M30 46l8-10M46 46l8-11M62 46l8-10" stroke="#f6dcb8" stroke-width="3.5" stroke-linecap="round"/>'],
+'טארטים ופאי':['#ffc9a8','<ellipse cx="50" cy="62" rx="38" ry="5" fill="#000" opacity=".15"/><ellipse cx="50" cy="48" rx="36" ry="13" fill="#d99a5b"/><ellipse cx="50" cy="45" rx="30" ry="9" fill="#ff5a78"/><circle cx="40" cy="44" r="3" fill="#c8264a"/><circle cx="52" cy="42" r="3" fill="#c8264a"/><circle cx="60" cy="47" r="3" fill="#c8264a"/><circle cx="46" cy="49" r="3" fill="#c8264a"/>'],
+'קינוחים':['#ffd6e0','<ellipse cx="50" cy="64" rx="18" ry="3" fill="#000" opacity=".15"/><path d="M32 22h36l-6 40H38z" fill="#fff" opacity=".7"/><path d="M34 32h32l-1.5 10h-29z" fill="#ff5a78"/><path d="M35.5 42h29l-2 10h-25z" fill="#fff3e0"/><path d="M37.5 52h25l-1 10h-23z" fill="#7a4a22"/><circle cx="50" cy="24" r="5" fill="#ff5a78"/><path d="M50 19q3-5 6-3" stroke="#4c9a4a" stroke-width="2" fill="none"/>'],
+'אחר':['#e8d7ff','<ellipse cx="50" cy="63" rx="32" ry="4" fill="#000" opacity=".15"/><path d="M18 36h64q-2 26-32 26T18 36z" fill="#ff5a78"/><path d="M18 36h64" stroke="#c8264a" stroke-width="3"/><path d="M58 34l16-24" stroke="#8a6a55" stroke-width="3" stroke-linecap="round"/><path d="M40 34q4-8 10-6t8 6" fill="#fff"/>']};
+function phArt(cat){const[bg,g]=ART[cat]||ART['אחר'];return `<div class="ph" style="background:${bg}"><svg viewBox="0 0 100 75" aria-hidden="true">${g}</svg></div>`}
+
 function renderCats(){$('#cats').innerHTML=['הכול','מועדפים',...CATS].map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;renderCats();renderList()};
 $('#r-q').oninput=()=>renderList();
@@ -378,12 +388,20 @@ function renderList(){
   let r=recipes.filter(x=>cat==='הכול'||(cat==='מועדפים'?x.fav:x.cat===cat));
   if(q)r=r.filter(x=>(x.title+' '+(x.ingr||[]).join(' ')).includes(q));
   r.sort((a,b)=>String(a.title).localeCompare(String(b.title),'he'));
-  $('#list').innerHTML=r.map(x=>`<button class="rc" data-id="${esc(x.id)}">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy">`:`<div class="ph">${esc(String(x.title||'?').trim()[0]||'?')}</div>`}<div class="t"><b>${esc(x.title)}${x.fav?' ♥':''}</b><span class="mut">${esc(x.cat||'')}${x.time?' · '+esc(x.time):''}</span></div></button>`).join('');
+  $('#list').innerHTML=r.map(x=>`<button class="rc" data-id="${esc(x.id)}">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy">`:phArt(x.cat)}<div class="t"><b>${esc(x.title)}${x.fav?' ♥':''}</b><span class="mut">${esc(x.cat||'')}${x.time?' · '+esc(x.time):''}</span></div></button>`).join('');
   $('#empty').hidden=!(recLoaded&&!recipes.length);
   if(recipes.length&&!r.length)$('#list').innerHTML='<p class="mut">לא נמצאו מתכונים מתאימים.</p>';
 }
 $('#list').onclick=e=>{const b=e.target.closest('.rc');if(b)openRecipe(b.dataset.id)};
-function openRecipe(id){if(openId!==id){scale=1;panK=1;checks={}}openId=id;location.hash='#recipes';renderDetail();scrollTo(0,0)}
+let panF=null,panT=null;
+function parsePan(t){t=String(t||'');let m=t.match(/(\d+(?:[.,]\d+)?)\s*[x×X*]\s*(\d+(?:[.,]\d+)?)/);const n=v=>parseFloat(String(v).replace(',','.'));
+  if(m)return{s:'rect',a:n(m[1]),b:n(m[2])};
+  m=t.match(/(\d+(?:[.,]\d+)?)\s*(?:ס["״']?מ|cm)/i)||t.match(/(?:עגולה|קוטר|מרובעת|ריבועית)\D{0,6}(\d+(?:[.,]\d+)?)/);
+  if(!m)return{s:'round',a:'',b:''};return /מרובע|ריבוע/.test(t)?{s:'rect',a:n(m[1]),b:n(m[1])}:{s:'round',a:n(m[1]),b:''}}
+const panArea=p=>p.s==='round'?Math.PI*(p.a/2)**2:p.a*(p.b||p.a);
+const panTxt=p=>p.s==='round'?`עגולה ${p.a}`:`${p.a}×${p.b||p.a}`;
+function panRow(id,p,lbl){return `<div class="row" style="margin-top:8px;gap:6px"><span style="width:22px">${lbl}</span><select id="${id}-s" style="width:auto"><option value="round"${p.s==='round'?' selected':''}>עגולה, קוטר</option><option value="rect"${p.s==='rect'?' selected':''}>מלבנית / מרובעת</option></select><input id="${id}-a" type="number" inputmode="decimal" value="${esc(p.a)}" placeholder="${p.s==='round'?'קוטר':'אורך'}" style="width:76px"><span class="rb"${p.s==='round'?' hidden':''}>×</span><input id="${id}-b" class="rb" type="number" inputmode="decimal" value="${esc(p.b)}" placeholder="רוחב" style="width:76px"${p.s==='round'?' hidden':''}><span>ס״מ</span></div>`}
+function openRecipe(id){if(openId!==id){scale=1;panK=1;checks={};panF=null;panT=null}openId=id;location.hash='#recipes';renderDetail();scrollTo(0,0)}
 
 /* ---------- recipe detail (checklist) ---------- */
 function renderDetail(){
@@ -391,7 +409,7 @@ function renderDetail(){
   $('#browse').hidden=!!r;$('#detail').hidden=!r;if(!r)return;
   const k=scale*panK,ingr=r.ingr||[],steps=r.steps||[];
   const nI=ingr.filter(l=>!/:$/.test(l)).length,tot=nI+steps.length,done=Object.keys(checks).length;
-  const dia=(String(r.pan||'').match(/(\d+)\s*(?:ס["״']?מ|cm)/)||[])[1]||'';
+  if(!panF)panF=parsePan(r.pan);if(!panT)panT={s:panF.s,a:'',b:''};
   const pics=photos.filter(p=>p.recipeId===r.id);
   const meta=[['כמות',r.servings],['זמן',r.time],['תנור',r.oven],['תבנית',r.pan]].filter(x=>x[1]);
   $('#detail').innerHTML=`
@@ -402,14 +420,18 @@ function renderDetail(){
   ${(r.prep||[]).length?`<div class="prep"><h3>לפני שמתחילים</h3><ul>${r.prep.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}
   <div class="card" style="margin-bottom:20px">
     <div class="row"><b>כמויות:</b>${[[.5,'חצי'],[1,'רגיל'],[1.5,'פי 1.5'],[2,'פי 2']].map(([v,n])=>`<button data-s="${v}" class="${scale===v?'on':''}">${n}</button>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><b>המרת תבנית עגולה:</b> מ־<input id="d-from" type="number" value="${esc(dia)}" style="width:80px"> ל־<input id="d-to" type="number" style="width:80px"> ס״מ <button id="d-pan">חישוב</button>${panK!==1?`<span class="mut">מכפיל ${panK.toFixed(2)}</span>`:''}</div>
+    <div style="margin-top:14px"><b>המרת תבנית</b> <span class="mut">(התבנית שבמתכון ← התבנית שלך)</span>
+      ${panRow('pf',panF,'מ־')}${panRow('pt',panT,'ל־')}
+      <div class="row" style="margin-top:8px"><button id="d-pan">חישוב</button>${panK!==1?'<button id="d-panx">ביטול המרה</button>':''}</div></div>
   </div>
+  ${k!==1?`<div class="card" style="margin:-8px 0 20px;background:light-dark(#fff7d6,#33290f)"><b>${scale!==1&&panK!==1?`כמות פי ${iso(fmt(scale))} × תבנית פי ${panK.toFixed(2)} = הכול פי ${k.toFixed(2)}`:scale!==1?`כל הכמויות פי ${iso(fmt(scale))}`:`תבנית ${esc(panTxt(panF))} ← ${esc(panTxt(panT))}: הכמויות פי ${panK.toFixed(2)}`}</b>
+    <p style="margin:6px 0 0">${scale>1?`בתבנית ${panK!==1?'החדשה':'המקורית'} הבלילה תהיה גבוהה בערך פי ${iso(fmt(scale))}, ולכן זמן האפייה יתארך. כדאי לבדוק עם קיסם, או לחלק לכמה תבניות.`:scale<1?`הבלילה תהיה נמוכה יותר מהמקור, ולכן העוגה תהיה מוכנה מוקדם יותר. כדאי לבדוק עם קיסם לפני הזמן שבמתכון.`:`הכמויות הותאמו לשטח התבנית, כך שגובה העוגה נשמר וזמן האפייה צפוי להיות דומה. כדאי לבדוק עם קיסם כמה דקות לפני הזמן.`}</p></div>`:''}
   <div class="row" style="margin-bottom:14px"><button class="pri" id="d-cook">מצב בישול</button><button id="d-g" class="${showG?'on':''}">${showG?'הסתרת גרמים':'הצגה בגרמים'}</button>
     <form id="tmAdd" class="row" style="gap:6px"><input id="tm-min" type="number" inputmode="numeric" placeholder="דקות" aria-label="דקות לטיימר" style="width:90px"><button>טיימר ידני</button></form></div>
   <div class="row" style="justify-content:space-between"><b>התקדמות: ${done} מתוך ${tot}</b><button id="d-reset">איפוס סימונים</button></div>
   <div class="prog"><i style="width:${tot?done/tot*100:0}%"></i></div>
   <div class="grid2">
-    <div><h3>מצרכים${k!==1?` (פי ${iso(fmt(k))})`:''}</h3><ul class="ck">${ingr.map((l,i)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${i}" class="${checks['i'+i]?'done':''}"><span class="box">${checks['i'+i]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>
+    <div><h3>מצרכים${k!==1?` (פי ${panK!==1?k.toFixed(2):iso(fmt(k))})`:''}</h3><ul class="ck">${ingr.map((l,i)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${i}" class="${checks['i'+i]?'done':''}"><span class="box">${checks['i'+i]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>
       <button id="d-shop" style="margin-top:12px">הוספת המצרכים לרשימת הקניות</button></div>
     <div><h3>שלבי הכנה</h3><ul class="ck">${steps.map((l,i)=>`<li data-k="s${i}" class="${checks['s'+i]?'done':''}"><span class="box">${checks['s'+i]?'✓':''}</span><span class="n">${i+1}</span><span class="x">${esc(tempC(l))}${tmBtn(l)}</span></li>`).join('')}</ul></div>
   </div>
@@ -435,7 +457,10 @@ $('#detail').onclick=async e=>{
   else if(t.dataset.p){openLb(t.dataset.p)}
   else if(id==='d-back'){openId=null;renderDetail();renderList()}
   else if(id==='d-reset'){checks={};renderDetail()}
-  else if(id==='d-pan'){const a=+$('#d-from').value,b=+$('#d-to').value;if(a>0&&b>0){panK=(b/a)**2;renderDetail()}else toast('הכניסו את שני הקטרים')}
+  else if(id==='d-pan'){const rd=x=>({s:$('#'+x+'-s').value,a:+$('#'+x+'-a').value||'',b:+$('#'+x+'-b').value||''});const F=rd('pf'),T=rd('pt');panF=F;panT=T;
+    if(!(F.a>0&&T.a>0))return toast(F.s==='round'||T.s==='round'?'הכניסו את המידות של שתי התבניות':'הכניסו לפחות אורך לכל תבנית');
+    panK=panArea(T)/panArea(F);renderDetail()}
+  else if(id==='d-panx'){panK=1;panT={s:panF.s,a:'',b:''};renderDetail()}
   else if(id==='d-fav'){await patch(r,{fav:!r.fav})}
   else if(id==='d-edit'){fillForm(r);location.hash='#add';$('#ed').scrollIntoView()}
   else if(id==='d-del'){if(t.dataset.sure){await db?.doc('recipes/'+r.id).delete();openId=null;toast('המתכון נמחק');renderDetail()}else{t.dataset.sure=1;t.textContent='בטוח? לחצו שוב';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='מחיקה'}},4000)}}
@@ -444,6 +469,7 @@ $('#detail').onclick=async e=>{
   else if(id==='d-ai'){const out=$('#d-aiout');out.className='ai';out.textContent='חושב...';
     try{await sample(`אתה יועץ אפייה מקצועי. בדוק בעברית ובתמציתות (עד 150 מילה) את איזון המתכון: יחסי קמח, סוכר, שומן, ביצים ונוזלים באחוזי אופה, נקודות תורפה צפויות והצעות שיפור.\n\n${recipeText(r)}`,{onText:({text})=>out.textContent=clean(text)})}catch(err){aiErr(err,out)}}
 };
+$('#detail').addEventListener('change',e=>{const t=e.target;if(!/^p[ft]-s$/.test(t.id))return;const row=t.parentNode,rnd=t.value==='round';row.querySelectorAll('.rb').forEach(x=>x.hidden=rnd);row.querySelector('input').placeholder=rnd?'קוטר':'אורך'});
 $('#detail').addEventListener('submit',async e=>{e.preventDefault();const r=recipes.find(x=>x.id===openId),v=$('#d-tip').value.trim();if(!r||!v)return;
   const d=new Date();await patch(r,{tips:[...(r.tips||[]),{t:v,d:d.toLocaleDateString('he-IL')}]});});
 function recipeText(r){return `${r.title}\nמצרכים:\n${(r.ingr||[]).join('\n')}\nהכנה:\n${(r.steps||[]).join('\n')}\nתנור: ${r.oven||''} תבנית: ${r.pan||''}`}
@@ -515,7 +541,8 @@ $('#ph-cam').onchange=onPh;$('#ph-file').onchange=onPh;
 $('#ph-save').onclick=async()=>{if(!assets||!db)return toast('העלאה לא זמינה כרגע');const b=$('#ph-save');b.disabled=true;let n=0;
   for(const f of phFiles){b.textContent=`מעלה ${++n} מתוך ${phFiles.length}...`;
     try{const blob=await shrink(f);const a=await assets.upload(blob);
-      await db.collection('photos').doc().set({assetId:a.id,url:a.url,recipeId:$('#ph-recipe').value,caption:$('#ph-cap').value.trim(),created:Date.now()})}
+      const rid=$('#ph-recipe').value;await db.collection('photos').doc().set({assetId:a.id,url:a.url,recipeId:rid,caption:$('#ph-cap').value.trim(),created:Date.now()});
+      const rr=recipes.find(x=>x.id===rid);if(rr&&!rr.cover){rr.cover=a.url;await patch(rr,{cover:a.url})}}
     catch(e){toast(e?.message||'העלאה נכשלה')}}
   phFiles=[];$('#phInfo').textContent='';$('#ph-cap').value='';b.textContent='שמירת התמונות';toast('נשמר')};
 $('#ph-filter').onchange=renderGal;
@@ -671,7 +698,7 @@ function closeCook(){ck=null;$('#cook').hidden=true;document.body.style.overflow
 function renderCook(){if(!ck)return;const r=ck.r,steps=r.steps||[],k=scale*panK,n=steps.length+1,i=ck.i;
   $('#ck-t').textContent=r.title;$('#ck-p').style.width=(i/(n-1||1))*100+'%';
   if(i===0){const ingr=r.ingr||[];
-    $('#ck-b').innerHTML=`<div class="lbl">מכינים הכול מראש${k!==1?` · כמויות פי ${iso(fmt(k))}`:''}</div>${(r.prep||[]).length?`<div class="prep">${r.prep.map(p=>`<div>${esc(p)}</div>`).join('')}</div>`:''}<ul class="ck">${ingr.map((l,j)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${j}" class="${checks['i'+j]?'done':''}"><span class="box">${checks['i'+j]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>`}
+    $('#ck-b').innerHTML=`<div class="lbl">מכינים הכול מראש${k!==1?` · כמויות פי ${panK!==1?k.toFixed(2):iso(fmt(k))}`:''}</div>${(r.prep||[]).length?`<div class="prep">${r.prep.map(p=>`<div>${esc(p)}</div>`).join('')}</div>`:''}<ul class="ck">${ingr.map((l,j)=>/:$/.test(l)?`<li class="sec">${esc(l)}</li>`:`<li data-k="i${j}" class="${checks['i'+j]?'done':''}"><span class="box">${checks['i'+j]?'✓':''}</span><span class="x">${ingHtml(l,k)}</span></li>`).join('')}</ul>`}
   else{const s=steps[i-1];$('#ck-b').innerHTML=`<div class="lbl">שלב ${i} מתוך ${steps.length}${checks['s'+(i-1)]?' · בוצע':''}</div><div class="step">${esc(tempC(s))}</div><div style="margin-top:18px">${tmBtn(s)}</div>`}
   $('#ck-prev').disabled=i===0;$('#ck-next').textContent=i===0?'הכול מוכן, מתחילים':i===n-1?'סיום':'בוצע, הבא'}
 $('#ck-b').onclick=e=>{const t=e.target;if(t.dataset.tm){startTimer(+t.dataset.tm,ck.r.title+' · שלב '+ck.i);return}
