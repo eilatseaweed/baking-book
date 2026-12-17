@@ -187,8 +187,8 @@ dialog img{display:block;width:100%;max-height:70vh;object-fit:contain;backgroun
 </div></section>
 <dialog id="lb"><img id="lb-img" alt=""><div style="padding:14px">
   <p id="lb-cap" style="margin:0 0 8px;font-weight:500"></p><p id="lb-rec" class="mut" style="margin:0 0 10px"></p>
-  <div class="row"><a class="btn" id="lb-open" target="_blank" rel="noopener">פתיחה בגודל מלא</a><button id="lb-copy">העתקת קישור</button><button id="lb-cover">תמונת שער למתכון</button><button id="lb-del">מחיקה</button><button id="lb-x">סגירה</button></div>
-  <p class="mut">לשיתוף: שלחו את הקישור, או שתפו את האפליקציה כולה מתפריט השיתוף.</p>
+  <div class="row"><button class="pri" id="lb-share">שיתוף</button><a class="btn" id="lb-open" target="_blank" rel="noopener">פתיחה בגודל מלא</a><button id="lb-copy">העתקת קישור</button><button id="lb-cover">תמונת שער למתכון</button><button id="lb-del">מחיקה</button><button id="lb-x">סגירה</button></div>
+  <p class="mut">"שיתוף" פותח את תפריט השיתוף של הטלפון, ומשם וואטסאפ או שמירה בתמונות.</p>
 </div></dialog>
 
 <!-- ============ LAB ============ -->
@@ -527,6 +527,15 @@ function openLb(id){lbPhoto=photos.find(p=>p.id===id);if(!lbPhoto)return;const r
   $('#lb-open').href=lbPhoto.url;$('#lb-cover').hidden=!r;$('#lb-del').hidden=!assets;$('#lb-del').textContent='מחיקה';delete $('#lb-del').dataset.sure;$('#lb').showModal()}
 $('#lb-x').onclick=()=>$('#lb').close();
 $('#lb').onclick=e=>{if(e.target.id==='lb')$('#lb').close()};
+$('#lb-share').onclick=async()=>{const p=lbPhoto;if(!p)return;const b=$('#lb-share');const r=recipes.find(x=>x.id===p.recipeId);
+  const text=[p.caption,r?r.title:''].filter(Boolean).join(' · ');
+  try{b.disabled=true;b.textContent='מכין...';const blob=await (await fetch(p.url)).blob();
+    const file=new File([blob],((r?.title||'מאפה').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'photo')+'.jpg',{type:blob.type||'image/jpeg'});
+    if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text});
+    else if(navigator.share)await navigator.share({text,url:new URL(p.url,location.href).href});
+    else{await navigator.clipboard.writeText(new URL(p.url,location.href).href);toast('אין תפריט שיתוף בדפדפן הזה. הקישור הועתק')}}
+  catch(e){if(e?.name!=='AbortError')toast('השיתוף לא הצליח, נסו "פתיחה בגודל מלא"')}
+  b.disabled=false;b.textContent='שיתוף'};
 $('#lb-copy').onclick=async()=>{try{await navigator.clipboard.writeText(new URL(lbPhoto.url,location.href).href);toast('הקישור הועתק')}catch{toast('לא הצלחתי להעתיק')}};
 $('#lb-cover').onclick=async()=>{const r=recipes.find(x=>x.id===lbPhoto.recipeId);if(r){await patch(r,{cover:lbPhoto.url});toast('נקבעה תמונת שער')}};
 $('#lb-del').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח? לחצו שוב';return}
