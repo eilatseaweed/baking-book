@@ -362,6 +362,9 @@ body.has-tm{padding-bottom:100px}body.has-tm #cook .body{padding-bottom:84px}
 </form></div>
   <p id="lg-msg" class="mut" role="status"></p>
 </div></div>
+<dialog id="cardDlg"><div style="max-height:62vh;overflow:auto;background:#3b2015"><img id="cd-img" alt="כרטיס המתכון" style="display:block;width:100%;max-height:none"></div>
+  <div style="padding:14px"><div class="row"><button class="pri" id="cd-share">שיתוף</button><button id="cd-save">שמירה כתמונה</button><button id="cd-x">סגירה</button></div>
+  <p class="mut" style="margin:8px 0 0">"שיתוף" פותח את תפריט השיתוף של הטלפון, ומשם בוחרים וואטסאפ.</p></div></dialog>
 <div id="toast" hidden role="status"></div>
 
 <script src="config.js"></script>
@@ -451,7 +454,7 @@ function renderDetail(){
   </div>
   ${k!==1?`<div class="card" style="margin:-8px 0 20px;background:light-dark(#fff7d6,#33290f)"><b>${scale!==1&&panK!==1?`כמות פי ${iso(fmt(scale))} × תבנית פי ${panK.toFixed(2)} = הכול פי ${k.toFixed(2)}`:scale!==1?`כל הכמויות פי ${iso(fmt(scale))}`:`תבנית ${esc(panTxt(panF))} ← ${esc(panTxt(panT))}: הכמויות פי ${panK.toFixed(2)}`}</b>
     <p style="margin:6px 0 0">${scale>1?`בתבנית ${panK!==1?'החדשה':'המקורית'} הבלילה תהיה גבוהה בערך פי ${iso(fmt(scale))}, ולכן זמן האפייה יתארך. כדאי לבדוק עם קיסם, או לחלק לכמה תבניות.`:scale<1?`הבלילה תהיה נמוכה יותר מהמקור, ולכן העוגה תהיה מוכנה מוקדם יותר. כדאי לבדוק עם קיסם לפני הזמן שבמתכון.`:`הכמויות הותאמו לשטח התבנית, כך שגובה העוגה נשמר וזמן האפייה צפוי להיות דומה. כדאי לבדוק עם קיסם כמה דקות לפני הזמן.`}</p></div>`:''}
-  <div class="row" style="margin-bottom:14px"><button class="pri" id="d-cook">מצב בישול</button><button id="d-g" class="${showG?'on':''}">${showG?'הסתרת גרמים':'הצגה בגרמים'}</button>
+  <div class="row" style="margin-bottom:14px"><button class="pri" id="d-cook">מצב בישול</button><button id="d-card">כרטיס לוואטסאפ</button><button id="d-g" class="${showG?'on':''}">${showG?'הסתרת גרמים':'הצגה בגרמים'}</button>
     <form id="tmAdd" class="row" style="gap:6px"><input id="tm-min" type="number" inputmode="numeric" placeholder="דקות" aria-label="דקות לטיימר" style="width:90px"><button>טיימר ידני</button></form></div>
   <div class="row" style="justify-content:space-between"><b>התקדמות: ${done} מתוך ${tot}</b><button id="d-reset">איפוס סימונים</button></div>
   <div class="prog"><i style="width:${tot?done/tot*100:0}%"></i></div>
@@ -479,6 +482,7 @@ $('#detail').onclick=async e=>{
   if(t.dataset.tm){startTimer(+t.dataset.tm,r.title+' · '+t.dataset.lb);return}
   if(id==='d-g'){showG=!showG;try{localStorage.setItem('bake-g',showG?'1':'0')}catch{}renderDetail();return}
   if(id==='d-cook'){openCook(r);return}
+  if(id==='d-card'){openCard(r);return}
   const li=t.closest('li[data-k]');if(li){const k=li.dataset.k;checks[k]?delete checks[k]:checks[k]=1;renderDetail();return}
   if(t.dataset.s){scale=+t.dataset.s;renderDetail()}
   else if(t.dataset.tip){const tips=[...(r.tips||[])];tips.splice(+t.dataset.tip,1);await patch(r,{tips})}
@@ -763,6 +767,67 @@ $('#x-go').onclick=async()=>{if(!impData||!db)return toast('השמירה לא ז
     try{await db.doc('recipes/'+id).set(body)}catch{bad++}}
   if(impData.shopping.length)addShop(impData.shopping.map(x=>x.t));
   b.disabled=false;b.textContent='ייבוא';$('#x-imp').hidden=true;impData=null;toast(bad?`יובאו ${n-bad} מתכונים, ${bad} נכשלו`:`יובאו ${n} מתכונים`)};
+
+/* ---------- recipe card image ---------- */
+let cardBlob=null,cardName='';
+function wrapTxt(c,t,w){const ws=String(t).split(/\s+/),L=[];let cur='';for(const x of ws){const n=cur?cur+' '+x:x;if(c.measureText(n).width>w&&cur){L.push(cur);cur=x}else cur=n}if(cur)L.push(cur);return L.length?L:['']}
+const isoT=t=>String(t).replace(/\d+(?:[.,]\d+)?(?:\s*\/\s*\d+|\s*[½¼¾⅓⅔])?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?(?:\s*°\s*[CF])?|°\s*[CF]\s*\d+|[½¼¾⅓⅔]/g,m=>'\u2066'+m+'\u2069');
+async function artImg(cat){const[bg,g]=ART[cat]||ART['אחר'];const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 75" width="1080" height="810"><rect width="100" height="75" fill="${bg}"/>${g}</svg>`;
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();return im}
+async function makeCard(r){
+  try{await Promise.all([document.fonts.load('64px "Secular One"'),document.fonts.load('32px Rubik'),document.fonts.load('700 32px Rubik')])}catch{}
+  const k=scale*panK,W=1080,P=72,TW=W-2*P,R=W-P,F='Rubik, Arial, sans-serif',H='"Secular One", Rubik, Arial, sans-serif';
+  let img=null;if(r.cover){try{img=await createImageBitmap(await (await fetch(r.cover)).blob())}catch{}}
+  if(!img){try{img=await artImg(r.cat)}catch{}}
+  const meta=[r.cat,r.time,r.oven,r.pan].filter(Boolean).join(' · ');
+  const ingr=(r.ingr||[]).map(l=>/:$/.test(l)?{h:l}:{t:scaleLine(l,k)}),steps=r.steps||[],prep=r.prep||[],tips=(r.tips||[]).map(t=>t.t);
+  const cv=document.createElement('canvas'),c=cv.getContext('2d');
+  const draw=go=>{let y=0;c.direction='rtl';c.textAlign='right';c.textBaseline='top';
+    const txt=(t,x,yy,font,col)=>{if(go){c.font=font;c.fillStyle=col;c.fillText(isoT(t),x,yy)}};
+    const rr=(x,yy,w,h,rad,col)=>{if(!go)return;c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(x,yy,w,h,rad):c.rect(x,yy,w,h);c.fill()};
+    // header band
+    c.font='64px '+H;const tl=wrapTxt(c,r.title,TW);c.font='30px '+F;const ml=meta?wrapTxt(c,meta,TW):[];
+    const hh=56+tl.length*78+(ml.length?12+ml.length*42:0)+48;
+    if(go){c.fillStyle='#3b2015';c.fillRect(0,0,W,hh)}
+    y=56;tl.forEach(l=>{txt(l,R,y,'64px '+H,'#ffd45c');y+=78});if(ml.length){y+=12;ml.forEach(l=>{txt(l,R,y,'30px '+F,'#f0d9cc');y+=42})}
+    y=hh;
+    // image
+    const ih=img?Math.round(W*0.62):0;
+    if(img&&go){const s=Math.max(W/img.width,ih/img.height),w=img.width*s,h=img.height*s;c.save();c.beginPath();c.rect(0,y,W,ih);c.clip();c.drawImage(img,(W-w)/2,y+(ih-h)/2,w,h);c.restore()}
+    y+=ih;
+    const bodyTop=y;if(go){c.fillStyle='#fff8f3';c.fillRect(0,bodyTop,W,9e4)}
+    y+=48;
+    if(k!==1){c.font='700 30px '+F;const t=`כמויות פי ${k.toFixed(2).replace(/\.?0+$/,'')}`;const w=c.measureText(t).width+48;rr(R-w,y,w,56,28,'#ffd45c');txt(t,R-24,y+12,'700 30px '+F,'#2b1a12');y+=56+32}
+    if(prep.length){c.font='30px '+F;const pl=prep.flatMap(p=>wrapTxt(c,'• '+p,TW-56));const bh=36+44+pl.length*44+28;rr(P,y,TW,bh,28,'#ffd45c');
+      let yy=y+36;txt('לפני שמתחילים',R-28,yy,'700 34px '+F,'#2b1a12');yy+=52;pl.forEach(l=>{txt(l,R-28,yy,'30px '+F,'#2b1a12');yy+=44});y+=bh+40}
+    if(ingr.length){txt('מצרכים',R,y,'48px '+H,'#c8264a');y+=70;
+      ingr.forEach(it=>{if(it.h){y+=8;txt(it.h,R,y,'700 32px '+F,'#3b2015');y+=48;return}
+        c.font='32px '+F;const ls=wrapTxt(c,it.t,TW-40);if(go){c.fillStyle='#ff5a78';c.beginPath();c.arc(R-9,y+19,8,0,7);c.fill()}
+        ls.forEach(l=>{txt(l,R-34,y,'32px '+F,'#2b1a12');y+=46});y+=4});y+=32}
+    if(steps.length){txt('אופן ההכנה',R,y,'48px '+H,'#c8264a');y+=70;
+      steps.forEach((s,i)=>{c.font='32px '+F;const ls=wrapTxt(c,s,TW-76);
+        if(go){c.fillStyle='#ff5a78';c.beginPath();c.arc(R-24,y+22,24,0,7);c.fill();c.textAlign='center';c.font='700 26px '+F;c.fillStyle='#fff';c.fillText(String(i+1),R-24,y+8);c.textAlign='right'}
+        ls.forEach(l=>{txt(l,R-70,y,'32px '+F,'#2b1a12');y+=46});y+=18});y+=20}
+    if(tips.length){c.font='30px '+F;const tl2=tips.flatMap(t=>wrapTxt(c,'• '+t,TW-56));const bh=36+44+tl2.length*44+28;rr(P,y,TW,bh,28,'#ffe0e6');
+      let yy=y+36;txt('הטיפים שלנו',R-28,yy,'700 34px '+F,'#c8264a');yy+=52;tl2.forEach(l=>{txt(l,R-28,yy,'30px '+F,'#2b1a12');yy+=44});y+=bh+40}
+    // footer
+    const fh=110;if(go){c.fillStyle='#3b2015';c.fillRect(0,y,W,fh);c.textAlign='center';c.font='36px '+H;c.fillStyle='#ffd45c';c.fillText('ספר האפייה של דידי ♥',W/2,y+36);c.textAlign='right'}
+    return y+fh};
+  cv.width=W;cv.height=Math.min(draw(false),16000);draw(true);
+  return new Promise(res=>cv.toBlob(res,'image/jpeg',.9))}
+async function openCard(r){const b=$('#d-card');b.disabled=true;b.textContent='מכין כרטיס...';
+  try{cardBlob=await makeCard(r);cardName=(String(r.title||'מתכון').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'מתכון')+'.jpg';
+    const u=URL.createObjectURL(cardBlob);$('#cd-img').src=u;$('#cardDlg').showModal()}
+  catch(e){toast('לא הצלחתי להכין את הכרטיס')}
+  b.disabled=false;b.textContent='כרטיס לוואטסאפ'}
+async function saveCard(){if(dl){try{await dl.save({filename:cardName,data:cardBlob});toast('הכרטיס נשמר');return}catch{}}
+  const u=URL.createObjectURL(cardBlob),a=document.createElement('a');a.href=u;a.download=cardName;document.body.append(a);a.click();a.remove()}
+$('#cd-share').onclick=async()=>{const file=new File([cardBlob],cardName,{type:'image/jpeg'});
+  try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e?.name==='AbortError')return}
+  toast('אין כאן תפריט שיתוף, שומרים את התמונה במקום');saveCard()};
+$('#cd-save').onclick=saveCard;
+$('#cd-x').onclick=()=>$('#cardDlg').close();
+$('#cardDlg').onclick=e=>{if(e.target.id==='cardDlg')$('#cardDlg').close()};
 
 /* ---------- connect (Supabase) ---------- */
 const CFG=window.BAKE_CONFIG||{};
