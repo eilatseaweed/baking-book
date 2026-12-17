@@ -33,6 +33,8 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 .card{background:var(--soft);border-radius:18px;padding:18px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
 [hidden]{display:none!important}
+body.ro :is(nav a[href="#add"],#newBtn,#empty a,#d-fav,#d-edit,#d-del,#d-tipf,.tips button,#d-shop,.d-phcard,#upBox,#lb-cover,#lb-del,#shopCol,[data-miss],label[for=x-file],#about-card,#aboutLink){display:none!important}
+#roNote{background:var(--butter);color:#2b1a12;text-align:center;padding:8px 16px;font-weight:500}
 #toast{position:fixed;inset-inline:16px;top:16px;margin:auto;max-width:520px;background:var(--cocoa);color:#fff;padding:12px 16px;border-radius:14px;z-index:9}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -67,6 +69,7 @@ nav a[aria-current=page]{background:var(--butter);color:#2b1a12}
 <nav aria-label="לשוניות"><div class="wrap">
   <a href="#recipes">מתכונים</a><a href="#add">הוספה ועריכה</a><a href="#photos">תמונות</a><a href="#lab">מעבדה</a><a href="#pantry">מה יש בבית</a>
 </div></nav>
+<div id="roNote" hidden>מצב צפייה: אפשר לקרוא ולבשל, בלי לערוך</div>
 <div id="status" class="band mut" hidden></div>
 
 <!-- ============ RECIPES ============ -->
@@ -268,7 +271,7 @@ dialog img{display:block;width:100%;max-height:70vh;object-fit:contain;backgroun
     <div class="row" style="margin-top:8px"><button class="pri" id="p-go">מה אפשר לאפות?</button></div>
     <div id="p-res" class="res"></div>
   </div>
-  <div>
+  <div id="shopCol">
     <h2>רשימת קניות</h2>
     <form id="s-form" class="row"><input id="s-in" placeholder="להוסיף פריט" style="flex:1 1 200px"><button class="pri">הוספה</button></form>
     <ul id="shop"></ul>
@@ -380,7 +383,7 @@ function status(m){const s=$('#status');s.textContent=m||'';s.hidden=!m}
 
 /* ---------- tabs ---------- */
 const TABS=['recipes','add','photos','lab','pantry'];
-function show(){let t=location.hash.slice(1);if(!TABS.includes(t))t='recipes';$$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);$$('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+t?'page':'false'))}
+function show(){let t=location.hash.slice(1);if(!TABS.includes(t)||(t==='add'&&document.body.classList.contains('ro')))t='recipes';$$('.view').forEach(v=>v.hidden=v.id!=='v-'+t);$$('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+t?'page':'false'))}
 addEventListener('hashchange',show);show();
 $('#aboutLink').onclick=e=>{e.preventDefault();$('#about-card').scrollIntoView({behavior:'smooth'})};
 
@@ -464,7 +467,7 @@ function renderDetail(){
   <div class="ai-only" style="margin-top:20px"><button id="d-ai">בדיקת איזון המתכון במעבדה</button><div id="d-aiout"></div></div>
   <h3 style="margin-top:24px">תמונות</h3>
   <div class="strip">${pics.map(p=>`<img src="${esc(p.url)}" alt="${esc(p.caption||'')}" data-p="${esc(p.id)}">`).join('')}</div>
-  ${assets?`<div class="card" style="margin-top:10px"><p style="margin:0 0 8px">${pics.length?'עוד תמונה מהאפייה האחרונה?':'עוד אין תמונה למתכון. אחרי שאופים, מצלמים כאן, והתמונה תופיע גם בכרטיס של המתכון ברשימה.'}</p>
+  ${assets?`<div class="card d-phcard" style="margin-top:10px"><p style="margin:0 0 8px">${pics.length?'עוד תמונה מהאפייה האחרונה?':'עוד אין תמונה למתכון. אחרי שאופים, מצלמים כאן, והתמונה תופיע גם בכרטיס של המתכון ברשימה.'}</p>
     <div class="row"><label class="btn pri" for="d-cam" style="margin:0">צילום עכשיו</label><label class="btn" for="d-gal" style="margin:0">העלאה מהגלריה</label><span id="d-phmsg" class="mut"></span></div>
     <input id="d-cam" type="file" accept="image/*" capture="environment" hidden><input id="d-gal" type="file" accept="image/*" multiple hidden>
     ${pics.length?'<p class="mut" style="margin:8px 0 0">כדי לבחור תמונה אחרת לכרטיס: לוחצים עליה ובוחרים "תמונת שער למתכון".</p>':''}</div>`:''}
@@ -798,7 +801,8 @@ async function start(){
   if(!session){showLogin();return}
   const{data:ok,error}=await sb.rpc('is_member');
   if(error||!ok){await sb.auth.signOut();showLogin(`המייל ${session.user.email} לא נמצא ברשימת המורשים. מוסיפים אותו בטבלת members ב־Supabase.`);return}
-  $('#login').hidden=true;$('#who').textContent='מחובר כ־'+session.user.email;$('#x-out').hidden=false;
+  const{data:role}=await sb.rpc('my_role');const ro=role==='viewer';document.body.classList.toggle('ro',ro);$('#roNote').hidden=!ro;
+  $('#login').hidden=true;$('#who').textContent='מחובר כ־'+session.user.email+(ro?' (צופה)':'');$('#x-out').hidden=false;show();
   if(started)return;started=true;
   db={doc:docRef,collection:colRef};
   sb.channel('docs-changes').on('postgres_changes',{event:'*',schema:'public',table:'docs'},refreshAll).subscribe();
@@ -811,8 +815,8 @@ async function start(){
   assets={async upload(blob){const path=crypto.randomUUID()+'.jpg';const{error}=await sb.storage.from('photos').upload(path,blob,{contentType:blob.type||'image/jpeg'});if(error)throw{message:error.message};return{id:path,url:sb.storage.from('photos').getPublicUrl(path).data.publicUrl}},
     async delete(id){await sb.storage.from('photos').remove([id])}};
   dl={async save({filename,data}){const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}};
-  if(CFG.AI_ENABLED){sample=makeSample();canImg=true;canWeb=true}
-  $('#upBox').hidden=false;$('#upOff').hidden=true;$('#aiOff').hidden=!!sample;aiVis();
+  if(CFG.AI_ENABLED&&!document.body.classList.contains('ro')){sample=makeSample();canImg=true;canWeb=true}
+  $('#upBox').hidden=false;$('#upOff').hidden=true;$('#aiOff').hidden=!!sample||document.body.classList.contains('ro');aiVis();
 }
 $('#upBox').hidden=true;
 start();
