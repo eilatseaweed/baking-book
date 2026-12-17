@@ -171,6 +171,7 @@ dialog img{display:block;width:100%;max-height:70vh;object-fit:contain;backgroun
 <section id="v-photos" class="view band" hidden><div class="wrap">
   <h2>תמונות מאפים</h2>
   <div class="card" id="upBox">
+    <p style="margin:0 0 10px">שלושה צעדים: <b>1.</b> צלמו או בחרו תמונות. <b>2.</b> בחרו לאיזה מתכון הן שייכות. <b>3.</b> לחצו "שמירת התמונות". התמונה הראשונה של מתכון תופיע בכרטיס שלו ברשימה.</p>
     <div class="row"><label class="btn pri" for="ph-cam" style="margin:0">צילום עכשיו</label><label class="btn" for="ph-file" style="margin:0">העלאה מהגלריה</label>
       <input id="ph-cam" type="file" accept="image/*" capture="environment" hidden><input id="ph-file" type="file" accept="image/*" multiple hidden>
       <span id="phInfo" class="mut"></span></div>
@@ -442,7 +443,10 @@ function renderDetail(){
   <div class="ai-only" style="margin-top:20px"><button id="d-ai">בדיקת איזון המתכון במעבדה</button><div id="d-aiout"></div></div>
   <h3 style="margin-top:24px">תמונות</h3>
   <div class="strip">${pics.map(p=>`<img src="${esc(p.url)}" alt="${esc(p.caption||'')}" data-p="${esc(p.id)}">`).join('')}</div>
-  <div class="row" style="margin-top:8px"><button id="d-addph">הוספת תמונה למתכון</button></div>
+  ${assets?`<div class="card" style="margin-top:10px"><p style="margin:0 0 8px">${pics.length?'עוד תמונה מהאפייה האחרונה?':'עוד אין תמונה למתכון. אחרי שאופים, מצלמים כאן, והתמונה תופיע גם בכרטיס של המתכון ברשימה.'}</p>
+    <div class="row"><label class="btn pri" for="d-cam" style="margin:0">צילום עכשיו</label><label class="btn" for="d-gal" style="margin:0">העלאה מהגלריה</label><span id="d-phmsg" class="mut"></span></div>
+    <input id="d-cam" type="file" accept="image/*" capture="environment" hidden><input id="d-gal" type="file" accept="image/*" multiple hidden>
+    ${pics.length?'<p class="mut" style="margin:8px 0 0">כדי לבחור תמונה אחרת לכרטיס: לוחצים עליה ובוחרים "תמונת שער למתכון".</p>':''}</div>`:''}
   ${/^https:\/\//.test(r.source||'')?`<p class="mut">מקור: <a href="${esc(r.source)}" target="_blank" rel="noopener" dir="ltr">${esc(r.source)}</a></p>`:r.source?`<p class="mut">מקור: ${esc(r.source)}</p>`:''}`;
   aiVis();
 }
@@ -465,7 +469,6 @@ $('#detail').onclick=async e=>{
   else if(id==='d-edit'){fillForm(r);location.hash='#add';$('#ed').scrollIntoView()}
   else if(id==='d-del'){if(t.dataset.sure){await db?.doc('recipes/'+r.id).delete();openId=null;toast('המתכון נמחק');renderDetail()}else{t.dataset.sure=1;t.textContent='בטוח? לחצו שוב';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='מחיקה'}},4000)}}
   else if(id==='d-shop'){addShop((r.ingr||[]).filter(l=>!/:$/.test(l)).map(l=>scaleLine(l,scale*panK)));toast('נוסף לרשימת הקניות')}
-  else if(id==='d-addph'){$('#ph-recipe').value=r.id;location.hash='#photos'}
   else if(id==='d-ai'){const out=$('#d-aiout');out.className='ai';out.textContent='חושב...';
     try{await sample(`אתה יועץ אפייה מקצועי. בדוק בעברית ובתמציתות (עד 150 מילה) את איזון המתכון: יחסי קמח, סוכר, שומן, ביצים ונוזלים באחוזי אופה, נקודות תורפה צפויות והצעות שיפור.\n\n${recipeText(r)}`,{onText:({text})=>out.textContent=clean(text)})}catch(err){aiErr(err,out)}}
 };
@@ -538,13 +541,19 @@ function fillSelects(){const opts=[...recipes].sort((a,b)=>String(a.title).local
   $('#ph-recipe').value=a;$('#ph-filter').value=b;if($('#ph-recipe').value!==a)$('#ph-recipe').value='';if($('#ph-filter').value!==b)$('#ph-filter').value=''}
 function onPh(e){phFiles=[...phFiles,...e.target.files];e.target.value='';$('#phInfo').textContent=phFiles.length?`${phFiles.length} תמונות נבחרו`:'';$('#ph-save').disabled=!phFiles.length}
 $('#ph-cam').onchange=onPh;$('#ph-file').onchange=onPh;
-$('#ph-save').onclick=async()=>{if(!assets||!db)return toast('העלאה לא זמינה כרגע');const b=$('#ph-save');b.disabled=true;let n=0;
-  for(const f of phFiles){b.textContent=`מעלה ${++n} מתוך ${phFiles.length}...`;
+async function uploadPhotos(files,rid,cap,onProg){let n=0,ok=0;
+  for(const f of files){onProg?.(++n,files.length);
     try{const blob=await shrink(f);const a=await assets.upload(blob);
-      const rid=$('#ph-recipe').value;await db.collection('photos').doc().set({assetId:a.id,url:a.url,recipeId:rid,caption:$('#ph-cap').value.trim(),created:Date.now()});
+      await db.collection('photos').doc().set({assetId:a.id,url:a.url,recipeId:rid,caption:cap,created:Date.now()});ok++;
       const rr=recipes.find(x=>x.id===rid);if(rr&&!rr.cover){rr.cover=a.url;await patch(rr,{cover:a.url})}}
     catch(e){toast(e?.message||'העלאה נכשלה')}}
-  phFiles=[];$('#phInfo').textContent='';$('#ph-cap').value='';b.textContent='שמירת התמונות';toast('נשמר')};
+  return ok}
+$('#ph-save').onclick=async()=>{if(!assets||!db)return toast('העלאה לא זמינה כרגע');const b=$('#ph-save');b.disabled=true;
+  const ok=await uploadPhotos(phFiles,$('#ph-recipe').value,$('#ph-cap').value.trim(),(n,t)=>b.textContent=`מעלה ${n} מתוך ${t}...`);
+  phFiles=[];$('#phInfo').textContent='';$('#ph-cap').value='';b.textContent='שמירת התמונות';if(ok)toast('נשמר')};
+$('#detail').addEventListener('change',async e=>{const t=e.target;if(t.id!=='d-cam'&&t.id!=='d-gal')return;const files=[...t.files];t.value='';if(!files.length||!assets||!db)return;
+  const rid=openId,m=$('#d-phmsg');const ok=await uploadPhotos(files,rid,'',(n,tt)=>{if(m)m.textContent=`מעלה ${n} מתוך ${tt}...`});
+  if(ok)toast(ok>1?`נשמרו ${ok} תמונות`:'התמונה נשמרה');const m2=$('#d-phmsg');if(m2)m2.textContent=''});
 $('#ph-filter').onchange=renderGal;
 function renderGal(){const f=$('#ph-filter').value;const p=photos.filter(x=>!f||x.recipeId===f).sort((a,b)=>(b.created||0)-(a.created||0));
   $('#gal').innerHTML=p.map(x=>`<button data-p="${esc(x.id)}"><img src="${esc(x.url)}" alt="${esc(x.caption||'')}" loading="lazy"></button>`).join('');$('#galEmpty').hidden=!!p.length}
