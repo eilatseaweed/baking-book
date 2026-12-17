@@ -707,7 +707,7 @@ function colRef(col){return{path:col,doc:id=>docRef(col+'/'+(id||crypto.randomUU
     const docs=(data||[]).map(r=>({id:r.id,exists:true,data:()=>r.data,metadata:{fromCache:false}}));next({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]})};subs.push(f);f();return()=>{}}}}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function callAI(messages,opts={}){const{data:{session}}=await sb.auth.getSession();const images=[];for(const b of opts.images||[])images.push({type:b.type||'image/jpeg',data:await b64(b)});
-  const r=await fetch(CFG.SUPABASE_URL+'/functions/v1/ai',{method:'POST',headers:{'content-type':'application/json',apikey:CFG.SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages,images,url:opts.url||null})});
+  const r=await fetch(CFG.SUPABASE_URL+'/functions/v1/'+(CFG.AI_FUNCTION||'ai'),{method:'POST',headers:{'content-type':'application/json',apikey:CFG.SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages,images,url:opts.url||null})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===429?'rate_limited':'error',message:j.error||r.statusText};return j.text||''}
 function makeSample(){const s=async(input,opts={})=>{const messages=typeof input==='string'?[{role:'user',content:input}]:input;const text=await callAI(messages,opts);opts.onText?.({text});return{text}};
   s.json=async(input,opts)=>{const t=(await s(input,opts)).text;const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)};s.limits=async()=>({images:true,webSearch:true});return s}

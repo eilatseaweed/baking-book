@@ -4,6 +4,7 @@
 window.BAKE_CONFIG = {
   SUPABASE_URL: "https://rmjzsvkfivtzgnaxmext.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtanpzdmtmaXZ0emduYXhtZXh0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0ODE2MDQsImV4cCI6MjExMzA1NzYwNH0.tdsHMNrNwFWVSmS-iLq9rQqu9uYwl7o8r-av64eacxI",
-  // להפעלת עוזר ה-AI: משנים ל-true רק אחרי שלב "הפעלת AI" בהוראות.
-  AI_ENABLED: false
+  // עוזר ה-AI: פועל דרך הפונקציה ב-Supabase (Edge Functions).
+  AI_ENABLED: true,
+  AI_FUNCTION: "smooth-worker"
 };
