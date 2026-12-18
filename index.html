@@ -142,7 +142,7 @@ nav a[aria-current=page]{background:var(--butter);color:#2b1a12}
       <div>
         <label for="f-title">שם המאפה</label><input id="f-title" required>
         <div class="grid2" style="gap:10px">
-          <div><label for="f-cat">קטגוריה</label><input id="f-cat" list="catList" placeholder="בוחרים מהרשימה או כותבים חדשה"><datalist id="catList"></datalist></div>
+          <div><label for="f-cat">קטגוריה</label><select id="f-cats"></select><input id="f-cat" value="עוגות" placeholder="שם הקטגוריה החדשה" hidden style="margin-top:6px"></div>
           <div><label for="f-serv">כמות / מנות</label><input id="f-serv" placeholder="תבנית 24, 12 מנות"></div>
           <div><label for="f-time">זמן כולל</label><input id="f-time" placeholder="שעה וחצי"></div>
           <div><label for="f-oven">תנור</label><input id="f-oven" placeholder="170°C טורבו"></div>
@@ -377,7 +377,7 @@ body.has-tm{padding-bottom:100px}body.has-tm #cook .body{padding-bottom:84px}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
-const CATS=['עוגות','עוגיות','מאפינס','עוגות שמרים','לחמים','מאפים מלוחים','טארטים ופאי','קינוחים','אחר'];
+const CATS=['עוגות','עוגיות','מאפינס','עוגות שמרים','לחמים','לחמניות','מאפים מלוחים','טארטים ופאי','קינוחים','מרקים','תבשילי בשר','תבשילי עוף','תוספות חמות','סלטים','אחר'];
 const allCats=()=>{const x=[...new Set(recipes.map(r=>String(r.cat||'').trim()).filter(c=>c&&!CATS.includes(c)))].sort((a,b)=>a.localeCompare(b,'he'));return [...CATS.slice(0,-1),...x,'אחר']};
 let db=null,assets=null,sample=null,canImg=false,canWeb=false;
 let recipes=[],photos=[],shop=[],shopLoaded=false,recLoaded=false;
@@ -411,10 +411,20 @@ const ART={
 'מאפים מלוחים':['#d7e8f5','<ellipse cx="50" cy="63" rx="36" ry="4" fill="#000" opacity=".15"/><path d="M14 60L50 22l36 38z" fill="#e2a656"/><path d="M14 60L50 22l36 38z" fill="none" stroke="#b97a30" stroke-width="2.5" stroke-linejoin="round"/><path d="M22 60q28-6 56 0" stroke="#f6d39a" stroke-width="3" fill="none"/><g fill="#fff4dc"><ellipse cx="44" cy="40" rx="1.6" ry="1"/><ellipse cx="53" cy="37" rx="1.6" ry="1"/><ellipse cx="49" cy="46" rx="1.6" ry="1"/><ellipse cx="58" cy="45" rx="1.6" ry="1"/><ellipse cx="40" cy="49" rx="1.6" ry="1"/><ellipse cx="62" cy="52" rx="1.6" ry="1"/></g>'],
 'טארטים ופאי':['#ffc9a8','<ellipse cx="50" cy="62" rx="38" ry="5" fill="#000" opacity=".15"/><ellipse cx="50" cy="48" rx="36" ry="13" fill="#d99a5b"/><ellipse cx="50" cy="45" rx="30" ry="9" fill="#ff5a78"/><circle cx="40" cy="44" r="3" fill="#c8264a"/><circle cx="52" cy="42" r="3" fill="#c8264a"/><circle cx="60" cy="47" r="3" fill="#c8264a"/><circle cx="46" cy="49" r="3" fill="#c8264a"/>'],
 'קינוחים':['#ffd6e0','<ellipse cx="50" cy="64" rx="18" ry="3" fill="#000" opacity=".15"/><path d="M32 22h36l-6 40H38z" fill="#fff" opacity=".7"/><path d="M34 32h32l-1.5 10h-29z" fill="#ff5a78"/><path d="M35.5 42h29l-2 10h-25z" fill="#fff3e0"/><path d="M37.5 52h25l-1 10h-23z" fill="#7a4a22"/><circle cx="50" cy="24" r="5" fill="#ff5a78"/><path d="M50 19q3-5 6-3" stroke="#4c9a4a" stroke-width="2" fill="none"/>'],
+'לחמניות':['#f7dcc0','<ellipse cx="50" cy="63" rx="38" ry="4" fill="#000" opacity=".15"/><ellipse cx="29" cy="50" rx="16" ry="12" fill="#c98a45"/><ellipse cx="71" cy="50" rx="16" ry="12" fill="#c98a45"/><ellipse cx="50" cy="43" rx="18" ry="14" fill="#d99a5b"/><path d="M43 38l14 8M22 47l10 4M63 47l11 4" stroke="#f6dcb8" stroke-width="2.5" stroke-linecap="round"/><g fill="#fff4dc"><ellipse cx="47" cy="33" rx="1.4" ry=".9"/><ellipse cx="55" cy="35" rx="1.4" ry=".9"/><ellipse cx="50" cy="48" rx="1.4" ry=".9"/></g>'],
+'מרקים':['#ffe0b3','<ellipse cx="50" cy="65" rx="30" ry="4" fill="#000" opacity=".15"/><path d="M40 27q-4-5 0-10M50 26q-4-5 0-10M60 27q-4-5 0-10" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M18 38h64q-2 25-32 25T18 38z" fill="#fff" stroke="#e3cbb6" stroke-width="1.5"/><ellipse cx="50" cy="38" rx="32" ry="6" fill="#f08a24"/><circle cx="41" cy="38" r="2.5" fill="#4c9a4a"/><circle cx="57" cy="37" r="2.2" fill="#4c9a4a"/><circle cx="50" cy="40" r="2" fill="#fff4dc"/>'],
+'תבשילי בשר':['#f3c9c0','<ellipse cx="50" cy="65" rx="34" ry="4" fill="#000" opacity=".15"/><path d="M38 26q-4-5 0-10M50 25q-4-5 0-10M62 26q-4-5 0-10" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="22" y="34" width="56" height="28" rx="6" fill="#c8264a"/><rect x="13" y="38" width="11" height="5" rx="2.5" fill="#9c1c38"/><rect x="76" y="38" width="11" height="5" rx="2.5" fill="#9c1c38"/><ellipse cx="50" cy="34" rx="28" ry="5" fill="#6b3218"/><circle cx="40" cy="33" r="4.5" fill="#9b5a33"/><circle cx="56" cy="34" r="5" fill="#9b5a33"/><circle cx="48" cy="31" r="2" fill="#f08a24"/><circle cx="64" cy="32" r="2" fill="#4c9a4a"/>'],
+'תבשילי עוף':['#fde7b0','<ellipse cx="50" cy="64" rx="32" ry="4" fill="#000" opacity=".15"/><path d="M57 50l14 8" stroke="#fff3e0" stroke-width="6" stroke-linecap="round"/><circle cx="74" cy="57" r="4.5" fill="#fff3e0"/><circle cx="72" cy="63" r="4.5" fill="#fff3e0"/><path d="M26 50q-5-22 16-28t27 13q3 14-14 19z" fill="#d9822b"/><path d="M33 37q6-9 17-9" stroke="#f0b36b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 52q12 4 22 0" stroke="#b5641c" stroke-width="2" fill="none" opacity=".6"/>'],
+'תוספות חמות':['#e3ecc8','<ellipse cx="50" cy="65" rx="30" ry="4" fill="#000" opacity=".15"/><path d="M42 22q-4-5 0-10M52 21q-4-5 0-10" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M22 42q4-17 28-17t28 17z" fill="#fff8ec"/><g fill="#eadfc9"><ellipse cx="38" cy="36" rx="2" ry="1"/><ellipse cx="48" cy="31" rx="2" ry="1"/><ellipse cx="60" cy="35" rx="2" ry="1"/><ellipse cx="52" cy="38" rx="2" ry="1"/></g><circle cx="44" cy="36" r="2" fill="#f08a24"/><circle cx="57" cy="31" r="2" fill="#4c9a4a"/><path d="M19 42h62q-2 22-31 22T19 42z" fill="#2f6db5"/><path d="M19 42h62" stroke="#24589a" stroke-width="2"/>'],
+'סלטים':['#d4f0d2','<ellipse cx="50" cy="65" rx="32" ry="4" fill="#000" opacity=".15"/><path d="M26 42q0-14 10-11 4-11 13-5 7-9 14 1 9-2 10 15z" fill="#4c9a4a"/><path d="M34 38q6-6 12-2M52 34q6-4 10 2" stroke="#2f7a32" stroke-width="2" fill="none"/><circle cx="40" cy="39" r="5" fill="#e8483c"/><circle cx="59" cy="37" r="4.5" fill="#e8483c"/><circle cx="50" cy="41" r="3.5" fill="#f2d14a"/><path d="M18 41h64q-2 22-32 22T18 41z" fill="#fff" stroke="#d8c8b8" stroke-width="1.5"/>'],
 'אחר':['#e8d7ff','<ellipse cx="50" cy="63" rx="32" ry="4" fill="#000" opacity=".15"/><path d="M18 36h64q-2 26-32 26T18 36z" fill="#ff5a78"/><path d="M18 36h64" stroke="#c8264a" stroke-width="3"/><path d="M58 34l16-24" stroke="#8a6a55" stroke-width="3" stroke-linecap="round"/><path d="M40 34q4-8 10-6t8 6" fill="#fff"/>']};
 function phArt(cat){const[bg,g]=ART[cat]||ART['אחר'];return `<div class="ph" style="background:${bg}"><svg viewBox="0 0 100 75" aria-hidden="true">${g}</svg></div>`}
 
-function renderCats(){const ac=allCats();$('#catList').innerHTML=ac.map(c=>`<option value="${esc(c)}">`).join('');$('#cats').innerHTML=['הכול','מועדפים',...ac].map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}
+function fillCatSelect(v){const ac=allCats(),sel=$('#f-cats'),inp=$('#f-cat');v=String(v||'').trim();
+  sel.innerHTML=ac.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+'<option value="__new">+ קטגוריה חדשה...</option>';
+  if(!v||ac.includes(v)){sel.value=v||'עוגות';inp.hidden=true;if(!v)inp.value='עוגות'}else{sel.value='__new';inp.hidden=false}}
+$('#f-cats').onchange=e=>{const v=e.target.value,inp=$('#f-cat');if(v==='__new'){inp.value='';inp.hidden=false;inp.focus()}else{inp.value=v;inp.hidden=true}};
+function renderCats(){const ac=allCats();fillCatSelect($('#f-cat').value);$('#cats').innerHTML=['הכול','מועדפים',...ac].map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('')}
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;renderCats();renderList()};
 $('#r-q').oninput=()=>renderList();
 function renderList(){
@@ -515,7 +525,7 @@ async function patch(r,ch){if(!db)return toast('השמירה לא זמינה כ�
 /* ---------- editor ---------- */
 
 const F={title:'f-title',cat:'f-cat',servings:'f-serv',time:'f-time',oven:'f-oven',pan:'f-pan',notes:'f-notes',source:'f-src'};
-function fillForm(r,keepId){if(!keepId)editId=r.id||null;for(const k in F)$('#'+F[k]).value=r[k]||(k==='cat'?'עוגות':'');
+function fillForm(r,keepId){if(!keepId)editId=r.id||null;for(const k in F)$('#'+F[k]).value=r[k]||(k==='cat'?'עוגות':'');fillCatSelect($('#f-cat').value);
   $('#f-prep').value=(r.prep||[]).join('\n');$('#f-ingr').value=(r.ingr||[]).join('\n');$('#f-steps').value=(r.steps||[]).join('\n');
   const ed=!!editId;$('#edTitle').textContent=ed?'עריכת: '+(r.title||''):'כתיבה ועריכה ידנית';$('#saveMsg').textContent='';
   $('#b-cancel').hidden=!ed;$('#b-clear').hidden=ed;$('#edHint').hidden=!ed;$('#b-save').textContent=ed?'שמירת השינויים':'שמירה';$$('#v-add > .wrap > h2, #v-add > .wrap > p.mut, #v-add .modes').forEach(x=>x.hidden=ed)}
@@ -539,18 +549,19 @@ function aiErr(e,el){const m=e?.code==='rate_limited'?'הגעתם למגבלת �
 function aiVis(){$$('.ai-only').forEach(b=>b.hidden=!sample)}
 const SCHEMA=`החזר JSON בלבד, במבנה:
 {"title":"","cat":"אחת מ: ${CATS.join(', ')}","servings":"","time":"","oven":"למשל 170°C טורבו","pan":"למשל תבנית עגולה 24 ס״מ","prep":[""],"ingr":[""],"steps":[""],"notes":"","source":""}`;
-const RULES=`אתה עוזר שמסדר מתכוני אפייה. כתוב הכול בעברית (תרגם אם צריך).
+const RULES=`אתה עוזר שמסדר מתכוני אפייה ובישול. כתוב הכול בעברית (תרגם אם צריך).
 התעלם מכל מה שאינו חלק מהמתכון: סיפורים אישיים, פרסומות, תגובות, קישורים, הקדמות.
 שמור על הכמויות כפי שהן. אם מופיעות כוסות או כפות, השאר אותן, והוסף גרמים בסוגריים רק כשאתה בטוח.
 במצרכים: שורה לכל רכיב בצורה "כמות יחידה רכיב, הערה". כותרת של חלק (למשל "לקרם:") היא שורה נפרדת שמסתיימת בנקודתיים.
 בשלבים: שורה לכל פעולה ברורה אחת, בלי מספור.
+בתוך הטקסט אל תשתמש במירכאות כפולות רגילות ("): בקיצורים כתוב גרשיים עבריים (מ״ל, ס״מ, ק״ג), ושמות במירכאות כתוב בלי מירכאות.
 ב־prep כתוב 2 עד 6 דברים שחשוב לדעת לפני שמתחילים: טמפרטורת רכיבים (ביצים או חמאה בטמפרטורת החדר, חמאה קרה), חימום תנור מראש, הכנת התבנית, זמני השרייה, התפחה או קירור ארוכים, רכיבים נדירים או ציוד מיוחד. אל תמציא מה שלא משתמע מהמתכון.`;
 function setAi(m){$('#aiMsg').textContent=m}
 async function extract(prompt,opts={}){setAi('קורא את המתכון...');$$('#v-add .ai-only').forEach(b=>b.disabled=true);
   try{const r=await sample.json(prompt,{modelTier:'default',...opts});
     if(!r||r.found===false||!r.title){setAi('לא הצלחתי למצוא את המתכון. נסו להעתיק את הטקסט מהעמוד ולהדביק אותו בתיבה האמצעית.');return}
-    fillForm(r);setAi('המתכון בטופס למטה. בדקו, תקנו ושמרו.');$('#ed').scrollIntoView({behavior:'smooth'})}
-  catch(e){aiErr(e);setAi('')}
+    fillForm(r);$('#i-url').value='';$('#i-raw').value='';setAi('המתכון בטופס למטה. בדקו, תקנו ושמרו.');$('#ed').scrollIntoView({behavior:'smooth'})}
+  catch(e){if(e?.message==='blocked')setAi('האתר הזה חוסם קריאה אוטומטית. פתחו את העמוד, העתיקו את הטקסט של המתכון והדביקו אותו בתיבה "הדבקת טקסט".');else if(e?.message==='truncated')setAi('המתכון ארוך מדי לקריאה אחת. נסו להדביק אותו בשני חלקים: קודם המצרכים, ואחר כך שלבי ההכנה (ולהשלים בטופס).');else if(e?.code==='bad_json')setAi('התשובה חזרה בצורה לא תקינה. נסו שוב, בדרך כלל זה מצליח בפעם השנייה.');else{aiErr(e);setAi('לא הצלחתי לקרוא את המתכון. אפשר להעתיק את הטקסט מהעמוד ולהדביק אותו בתיבה "הדבקת טקסט".')}}
   $$('#v-add .ai-only').forEach(b=>b.disabled=false);$('#b-scan').disabled=!scanFiles.length}
 $('#b-url').onclick=()=>{const u=$('#i-url').value.trim();if(!/^https?:\/\//.test(u))return toast('הדביקו כתובת מלאה');
   if(!sample)return;
@@ -851,9 +862,14 @@ function colRef(col){return{path:col,doc:id=>docRef(col+'/'+(id||crypto.randomUU
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function callAI(messages,opts={}){const{data:{session}}=await sb.auth.getSession();const images=[];for(const b of opts.images||[])images.push({type:b.type||'image/jpeg',data:await b64(b)});
   const r=await fetch(CFG.SUPABASE_URL+'/functions/v1/'+(CFG.AI_FUNCTION||'ai'),{method:'POST',headers:{'content-type':'application/json',apikey:CFG.SUPABASE_ANON_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages,images,url:opts.url||null})});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===429?'rate_limited':'error',message:j.error||r.statusText};return j.text||''}
-function makeSample(){const s=async(input,opts={})=>{const messages=typeof input==='string'?[{role:'user',content:input}]:input;const text=await callAI(messages,opts);opts.onText?.({text});return{text}};
-  s.json=async(input,opts)=>{const t=(await s(input,opts)).text;const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)};s.limits=async()=>({images:true,webSearch:true});return s}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===429?'rate_limited':'error',message:j.error||r.statusText};return{text:j.text||'',truncated:!!j.truncated}}
+function parseLoose(t){let m=String(t).replace(/```(?:json)?/g,'');const a=m.indexOf('{'),b=m.lastIndexOf('}');if(a<0||b<a)throw 0;m=m.slice(a,b+1);
+  try{return JSON.parse(m)}catch{}
+  // גרשיים בתוך מילים עבריות (מ"ל, ס"מ) ומירכאות בתוך טקסט שוברים JSON: מחליפים ב-״
+  const H='\u0590-\u05FF';const f=m.replace(new RegExp('(['+H+'])"(?=['+H+'])','g'),'$1״').replace(new RegExp('(['+H+')])(\\s+)"(?=['+H+'])','g'),'$1$2״').replace(new RegExp('(['+H+'])"(?=\\s+['+H+'(])','g'),'$1״').replace(new RegExp('(['+H+'])"(?=[,.;!?)]\\s*['+H+'])','g'),'$1״');
+  return JSON.parse(f)}
+function makeSample(){const s=async(input,opts={})=>{const messages=typeof input==='string'?[{role:'user',content:input}]:input;const res=await callAI(messages,opts);opts.onText?.({text:res.text});return res};
+  s.json=async(input,opts)=>{const res=await s(input,opts);try{return parseLoose(res.text)}catch(e){throw{code:'bad_json',message:res.truncated?'truncated':'bad_json'}}};s.limits=async()=>({images:true,webSearch:true});return s}
 
 function showLogin(msg){$('#login').hidden=false;$('#lg-msg').textContent=msg||''}
 const HEB={'Invalid login credentials':'המייל או הסיסמה שגויים.','User already registered':'כבר קיים חשבון עם המייל הזה. לחצו "כניסה".','Email not confirmed':'החשבון ממתין לאישור מייל. יש לכבות את Confirm email ב־Supabase.'};
