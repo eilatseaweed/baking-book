@@ -35,7 +35,7 @@ label{display:block;font-weight:500;margin:10px 0 4px}
 .card{background:var(--soft);border-radius:18px;padding:18px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}
 [hidden]{display:none!important}
-body.ro :is(nav a[href="#add"],#newBtn,#empty a,#d-fav,#d-edit,#d-del,#d-tipf,.tips button,#d-shop,.d-phcard,#upBox,#lb-cover,#lb-del,#shopCol,[data-miss],label[for=x-file],#about-card,#aboutLink){display:none!important}
+body.ro :is(#mgBox,nav a[href="#add"],#newBtn,#empty a,#d-fav,#d-edit,#d-del,#d-tipf,.tips button,#d-shop,.d-phcard,#upBox,#lb-cover,#lb-del,#shopCol,[data-miss],label[for=x-file],#about-card,#aboutLink){display:none!important}
 #roNote{background:var(--butter);color:#2b1a12;text-align:center;padding:8px 16px;font-weight:500}
 #toast{position:fixed;inset-inline:16px;top:16px;margin:auto;max-width:520px;background:var(--cocoa);color:#fff;padding:12px 16px;border-radius:14px;z-index:9}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -315,6 +315,15 @@ footer .mut{color:#d8bfb2}
   <p class="mut" style="max-width:70ch">שומרים את כל המתכונים, הטיפים ורשימת הקניות לקובץ אחד, ואפשר להעלות אותו לאפליקציה אחרת או לשחזר ממנו. התמונות עצמן לא נכללות בקובץ.</p>
   <div class="row"><button class="pri" id="x-save">שמירת קובץ גיבוי</button><button id="x-copy">העתקת הגיבוי כטקסט</button><label class="btn" for="x-file">ייבוא מקובץ</label><input id="x-file" type="file" accept=".json,application/json,text/plain" hidden></div>
   <p id="who" class="mut" style="margin-top:14px"></p><button id="x-out" hidden>יציאה מהחשבון</button>
+  <details id="mgBox" hidden style="margin-top:18px"><summary class="btn" style="display:inline-flex;list-style:none;cursor:pointer">ניהול משתמשים</summary>
+    <div class="card" style="margin-top:12px;background:#ffffff14">
+      <p style="margin:0 0 10px">מוסיפים מייל ובוחרים סוג: <b>צופה</b> קורא ומבשל בלבד, <b>עורך</b> יכול גם להוסיף ולשנות מתכונים.</p>
+      <form id="mg-form" class="row"><input id="mg-email" type="email" dir="ltr" autocomplete="off" placeholder="name@gmail.com" style="flex:1 1 220px"><select id="mg-role" style="width:auto"><option value="viewer">צופה</option><option value="editor">עורך</option></select><button class="pri">הוספה</button></form>
+      <div id="mg-invite" hidden style="margin-top:10px"><p id="mg-inv-txt" style="margin:0 0 6px;white-space:pre-wrap"></p><button id="mg-copy" type="button">העתקת ההזמנה</button></div>
+      <p id="mg-msg" role="status" style="margin:10px 0 0"></p>
+      <ul id="mg-list" style="list-style:none;padding:0;margin:12px 0 0"></ul>
+    </div>
+  </details>
   <div id="x-imp" hidden style="margin-top:12px"><p id="x-info"></p><div class="row"><button class="pri" id="x-go">ייבוא</button><button id="x-cancel">ביטול</button></div></div>
 </div></footer>
 
@@ -847,6 +856,30 @@ $('#cd-save').onclick=saveCard;
 $('#cd-x').onclick=()=>$('#cardDlg').close();
 $('#cardDlg').onclick=e=>{if(e.target.id==='cardDlg')$('#cardDlg').close()};
 
+/* ---------- user management (editors) ---------- */
+let meEmail='';
+const ROLE={viewer:'צופה',editor:'עורך'};
+async function loadMembers(){const{data,error}=await sb.from('members').select('email,role');
+  if(error){$('#mg-msg').textContent='לא הצלחתי לטעון את הרשימה. ייתכן שהקובץ members-admin.sql עוד לא הורץ ב־Supabase.';return}
+  const list=(data||[]).sort((a,b)=>(a.role===b.role?0:a.role==='editor'?-1:1)||a.email.localeCompare(b.email));
+  $('#mg-list').innerHTML=list.map(m=>{const self=m.email.toLowerCase()===meEmail;return `<li class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid #6b4535">
+    <span dir="ltr" style="flex:1 1 180px;text-align:start">${esc(m.email)}</span>
+    ${self?`<span>${ROLE[m.role]||m.role} (החשבון שלך)</span>`:`<span class="row" style="gap:6px"><select data-role="${esc(m.email)}" style="width:auto">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${m.role===k?' selected':''}>${v}</option>`).join('')}</select><button type="button" data-rm="${esc(m.email)}">הסרה</button></span>`}</li>`}).join('')}
+$('#mgBox').addEventListener('toggle',()=>{if($('#mgBox').open)loadMembers()});
+$('#mg-form').onsubmit=async e=>{e.preventDefault();const email=$('#mg-email').value.trim().toLowerCase(),role=$('#mg-role').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return $('#mg-msg').textContent='זה לא נראה כמו כתובת מייל.';
+  const{error}=await sb.from('members').upsert({email,role},{onConflict:'email'});
+  if(error){$('#mg-msg').textContent='ההוספה לא הצליחה: '+error.message;return}
+  $('#mg-email').value='';$('#mg-msg').textContent=`${email} נוסף כ${ROLE[role]}.`;
+  const url=location.origin+location.pathname;$('#mg-inv-txt').textContent=`היי! הזמנתי אותך לספר האפייה של דידי 🍰\n${url}\nבפעם הראשונה: מקלידים את המייל ${email}, בוחרים סיסמה ולוחצים "יצירת חשבון".`;$('#mg-invite').hidden=false;loadMembers()};
+$('#mg-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#mg-inv-txt').textContent);toast('ההזמנה הועתקה, אפשר להדביק בוואטסאפ')}catch{toast('לא הצלחתי להעתיק')}};
+$('#mg-list').addEventListener('change',async e=>{const t=e.target;if(!t.dataset.role)return;const{error}=await sb.from('members').update({role:t.value}).eq('email',t.dataset.role);
+  $('#mg-msg').textContent=error?'השינוי לא הצליח: '+error.message:`${t.dataset.role} הוא עכשיו ${ROLE[t.value]}.`;loadMembers()});
+$('#mg-list').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.rm)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח? לחצו שוב';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='הסרה'}},4000);return}
+  const{error}=await sb.from('members').delete().eq('email',b.dataset.rm);
+  $('#mg-msg').textContent=error?'ההסרה לא הצליחה: '+error.message:`${b.dataset.rm} הוסר. הוא כבר לא יוכל לראות את המתכונים.`;loadMembers()});
+
 /* ---------- connect (Supabase) ---------- */
 const CFG=window.BAKE_CONFIG||{};
 let sb=null;const subs=[];let rtTimer=null;
@@ -889,7 +922,7 @@ async function start(){
   if(!session){showLogin();return}
   const{data:ok,error}=await sb.rpc('is_member');
   if(error||!ok){await sb.auth.signOut();showLogin(`המייל ${session.user.email} לא נמצא ברשימת המורשים. מוסיפים אותו בטבלת members ב־Supabase.`);return}
-  const{data:role}=await sb.rpc('my_role');const ro=role==='viewer';document.body.classList.toggle('ro',ro);$('#roNote').hidden=!ro;
+  const{data:role}=await sb.rpc('my_role');const ro=role==='viewer';meEmail=String(session.user.email||'').toLowerCase();$('#mgBox').hidden=ro;document.body.classList.toggle('ro',ro);$('#roNote').hidden=!ro;
   $('#login').hidden=true;$('#who').textContent='מחובר כ־'+session.user.email+(ro?' (צופה)':'');$('#x-out').hidden=false;show();
   if(started)return;started=true;
   db={doc:docRef,collection:colRef};
