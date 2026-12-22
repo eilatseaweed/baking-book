@@ -377,6 +377,17 @@ body.has-tm{padding-bottom:100px}body.has-tm #cook .body{padding-bottom:84px}
 <dialog id="cardDlg"><div style="max-height:62vh;overflow:auto;background:#3b2015"><img id="cd-img" alt="כרטיס המתכון" style="display:block;width:100%;max-height:none"></div>
   <div style="padding:14px"><div class="row"><button class="pri" id="cd-share">שיתוף</button><button id="cd-save">שמירה כתמונה</button><button id="cd-x">סגירה</button></div>
   <p class="mut" style="margin:8px 0 0">"שיתוף" פותח את תפריט השיתוף של הטלפון, ומשם בוחרים וואטסאפ.</p></div></dialog>
+<style>
+#cropDlg .cw{background:#111;display:grid;place-items:center;padding:8px}
+#cropCv{display:block;touch-action:none;cursor:move}
+#cropRatios button{min-height:38px;padding:4px 12px}
+</style>
+<dialog id="cropDlg"><div style="padding:12px 14px 0"><b id="cropTitle">חיתוך התמונה</b><p class="mut" style="margin:2px 0 8px">גוררים את המסגרת, ומושכים את העיגולים בפינות כדי לשנות גודל.</p></div>
+  <div class="cw"><canvas id="cropCv"></canvas></div>
+  <div style="padding:12px 14px">
+    <div class="row" id="cropRatios"><button type="button" data-r="0">חופשי</button><button type="button" data-r="1">ריבוע</button><button type="button" data-r="1.3333">4:3</button><button type="button" data-r="0.75">3:4</button><button type="button" id="cropRot">סיבוב</button></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="pri" id="cropOk">חיתוך</button><button type="button" id="cropSkip">בלי חיתוך</button><button type="button" id="cropCancel">ביטול</button></div>
+  </div></dialog>
 <div id="toast" hidden role="status"></div>
 
 <script src="config.js"></script>
@@ -576,7 +587,7 @@ $('#b-url').onclick=()=>{const u=$('#i-url').value.trim();if(!/^https?:\/\//.tes
   if(!sample)return;
   extract(`${RULES}\nמצורף תוכן העמוד ${u}. חלץ ממנו את המתכון, עם found:true ו־source שהוא הכתובת. אם אין בו מתכון, החזר {"found":false}.\n${SCHEMA}`,{url:u})};
 $('#b-raw').onclick=()=>{const t=$('#i-raw').value.trim();if(t.length<30)return toast('הדביקו את טקסט המתכון');extract(`${RULES}\n\nהטקסט:\n"""\n${t.slice(0,60000)}\n"""\n${SCHEMA}`)};
-function onScan(e){scanFiles=[...scanFiles,...e.target.files].slice(0,4);e.target.value='';$('#scanInfo').textContent=scanFiles.length?`${scanFiles.length} עמודים מוכנים`:'';$('#b-scan').disabled=!scanFiles.length}
+async function onScan(e){const fs=[...e.target.files];e.target.value='';scanFiles=[...scanFiles,...await cropAll(fs,'חיתוך דף המתכון')].slice(0,4);$('#scanInfo').textContent=scanFiles.length?`${scanFiles.length} עמודים מוכנים`:'';$('#b-scan').disabled=!scanFiles.length}
 $('#i-cam').onchange=onScan;$('#i-scan').onchange=onScan;
 $('#b-scan').onclick=async()=>{if(!canImg)return setAi('קריאת תמונות לא זמינה בתצוגה הזו. אפשר להקליד או להדביק טקסט.');
   const imgs=await Promise.all(scanFiles.map(f=>shrink(f,1800)));
@@ -586,6 +597,47 @@ $('#b-prep').onclick=async()=>{const r=readForm();if(!r.ingr.length)return toast
   try{const o=await sample.json(`${RULES}\nכתוב רק את רשימת ה־prep למתכון הזה. החזר JSON {"prep":[""]}.\n\n${recipeText(r)}\nהנחיות קיימות: ${r.prep.join('; ')}`);if(o?.prep)$('#f-prep').value=o.prep.join('\n')}catch(e){aiErr(e)}
   b.disabled=false;b.textContent='השלמת הנחיות אוטומטית'};
 
+/* ---------- crop ---------- */
+async function toCanvas(src,max=2400){const b=await createImageBitmap(src);const k=Math.min(1,max/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c}
+function rotCanvas(s){const c=document.createElement('canvas');c.width=s.height;c.height=s.width;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(s,0,0);return c}
+function cropImage(file,title){return new Promise(async res=>{
+  let src;try{src=await toCanvas(file)}catch{return res(file)}
+  const dlg=$('#cropDlg'),cv=$('#cropCv'),ctx=cv.getContext('2d'),st={src,r:0,rect:null,k:1,d:1};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const layout=()=>{const maxW=Math.min(innerWidth*0.92-16,860),maxH=innerHeight*0.58;const k=Math.min(maxW/st.src.width,maxH/st.src.height);const w=Math.round(st.src.width*k),h=Math.round(st.src.height*k),d=devicePixelRatio||1;
+    cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*d);cv.height=Math.round(h*d);st.k=k*d;st.d=d};
+  const full=()=>{const W=st.src.width,H=st.src.height;let w=W*.92,h=H*.92;if(st.r){if(w/h>st.r)w=h*st.r;else h=w/st.r}st.rect={x:(W-w)/2,y:(H-h)/2,w,h}};
+  const corners=()=>{const R=st.rect;return[[R.x,R.y],[R.x+R.w,R.y],[R.x,R.y+R.h],[R.x+R.w,R.y+R.h]]};
+  const draw=()=>{const k=st.k,R=st.rect,d=st.d;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(st.src,0,0,cv.width,cv.height);
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);ctx.rect(R.x*k,R.y*k,R.w*k,R.h*k);ctx.fill('evenodd');
+    ctx.strokeStyle='#ffd45c';ctx.lineWidth=2*d;ctx.strokeRect(R.x*k,R.y*k,R.w*k,R.h*k);
+    ctx.strokeStyle='rgba(255,212,92,.45)';ctx.lineWidth=1*d;ctx.beginPath();for(const f of[1/3,2/3]){ctx.moveTo((R.x+R.w*f)*k,R.y*k);ctx.lineTo((R.x+R.w*f)*k,(R.y+R.h)*k);ctx.moveTo(R.x*k,(R.y+R.h*f)*k);ctx.lineTo((R.x+R.w)*k,(R.y+R.h*f)*k)}ctx.stroke();
+    ctx.fillStyle='#ffd45c';for(const[x,y]of corners()){ctx.beginPath();ctx.arc(x*k,y*k,9*d,0,7);ctx.fill()}};
+  const pos=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*st.d/st.k,y:(e.clientY-b.top)*st.d/st.k}};
+  let drag=null;
+  cv.onpointerdown=e=>{const p=pos(e),R=st.rect,tol=28*st.d/st.k;let i=corners().findIndex(([x,y])=>Math.hypot(p.x-x,p.y-y)<tol);
+    if(i>=0)drag={mode:'c',i,s:{...R}};else if(p.x>R.x&&p.x<R.x+R.w&&p.y>R.y&&p.y<R.y+R.h)drag={mode:'m',p,s:{...R}};else return;cv.setPointerCapture(e.pointerId);e.preventDefault()};
+  cv.onpointermove=e=>{if(!drag)return;const p=pos(e),W=st.src.width,H=st.src.height,R=st.rect,s=drag.s;
+    if(drag.mode==='m'){R.x=clamp(s.x+p.x-drag.p.x,0,W-R.w);R.y=clamp(s.y+p.y-drag.p.y,0,H-R.h)}
+    else{const fx=drag.i%2===0?s.x+s.w:s.x,fy=drag.i<2?s.y+s.h:s.y,px=clamp(p.x,0,W),py=clamp(p.y,0,H);let w=Math.max(Math.abs(px-fx),40),h=Math.max(Math.abs(py-fy),40);
+      if(st.r){if(w/h>st.r)w=h*st.r;else h=w/st.r}
+      let x=px<fx?fx-w:fx,y=py<fy?fy-h:fy;if(x<0){x=0}if(y<0){y=0}if(x+w>W)w=W-x;if(y+h>H)h=H-y;Object.assign(R,{x,y,w,h})}
+    draw()};
+  cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+  const setR=r=>{st.r=r;$$('#cropRatios [data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===r));full();draw()};
+  $('#cropRatios').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='cropRot'){st.src=rotCanvas(st.src);layout();full();draw()}else setR(+b.dataset.r)};
+  const done=v=>{dlg.onclose=null;dlg.close();removeEventListener('resize',onRs);res(v)};
+  const onRs=()=>{layout();draw()};addEventListener('resize',onRs);
+  $('#cropOk').onclick=()=>{const R=st.rect,m=Math.min(1,2000/Math.max(R.w,R.h)),c=document.createElement('canvas');c.width=Math.round(R.w*m);c.height=Math.round(R.h*m);
+    c.getContext('2d').drawImage(st.src,R.x,R.y,R.w,R.h,0,0,c.width,c.height);c.toBlob(b=>done(b||file),'image/jpeg',.9)};
+  $('#cropSkip').onclick=()=>{if(st.src.width!==src.width){st.src.toBlob(b=>done(b||file),'image/jpeg',.9)}else done(file)};
+  $('#cropCancel').onclick=()=>done(null);
+  dlg.onclose=()=>res(null);
+  $('#cropTitle').textContent=title||'חיתוך התמונה';
+  dlg.showModal();layout();setR(0);
+})}
+async function cropAll(files,title){const out=[];const list=[...files];for(let i=0;i<list.length;i++){const b=await cropImage(list[i],(title||'חיתוך התמונה')+(list.length>1?` (${i+1} מתוך ${list.length})`:''));if(b)out.push(b)}return out}
+
 /* ---------- images ---------- */
 async function shrink(file,max=1600){try{const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch{return file}}
 
@@ -594,7 +646,7 @@ function fillSelects(){const opts=[...recipes].sort((a,b)=>String(a.title).local
   const a=$('#ph-recipe').value,b=$('#ph-filter').value;
   $('#ph-recipe').innerHTML='<option value="">בלי שיוך</option>'+opts;$('#ph-filter').innerHTML='<option value="">כל התמונות</option>'+opts;
   $('#ph-recipe').value=a;$('#ph-filter').value=b;if($('#ph-recipe').value!==a)$('#ph-recipe').value='';if($('#ph-filter').value!==b)$('#ph-filter').value=''}
-function onPh(e){phFiles=[...phFiles,...e.target.files];e.target.value='';$('#phInfo').textContent=phFiles.length?`${phFiles.length} תמונות נבחרו`:'';$('#ph-save').disabled=!phFiles.length}
+async function onPh(e){const fs=[...e.target.files];e.target.value='';phFiles=[...phFiles,...await cropAll(fs)];$('#phInfo').textContent=phFiles.length?`${phFiles.length} תמונות נבחרו`:'';$('#ph-save').disabled=!phFiles.length}
 $('#ph-cam').onchange=onPh;$('#ph-file').onchange=onPh;
 async function uploadPhotos(files,rid,cap,onProg){let n=0,ok=0;
   for(const f of files){onProg?.(++n,files.length);
@@ -606,7 +658,7 @@ async function uploadPhotos(files,rid,cap,onProg){let n=0,ok=0;
 $('#ph-save').onclick=async()=>{if(!assets||!db)return toast('העלאה לא זמינה כרגע');const b=$('#ph-save');b.disabled=true;
   const ok=await uploadPhotos(phFiles,$('#ph-recipe').value,$('#ph-cap').value.trim(),(n,t)=>b.textContent=`מעלה ${n} מתוך ${t}...`);
   phFiles=[];$('#phInfo').textContent='';$('#ph-cap').value='';b.textContent='שמירת התמונות';if(ok)toast('נשמר')};
-$('#detail').addEventListener('change',async e=>{const t=e.target;if(t.id!=='d-cam'&&t.id!=='d-gal')return;const files=[...t.files];t.value='';if(!files.length||!assets||!db)return;
+$('#detail').addEventListener('change',async e=>{const t=e.target;if(t.id!=='d-cam'&&t.id!=='d-gal')return;const raw=[...t.files];t.value='';if(!raw.length||!assets||!db)return;const files=await cropAll(raw);if(!files.length)return;
   const rid=openId,m=$('#d-phmsg');const ok=await uploadPhotos(files,rid,'',(n,tt)=>{if(m)m.textContent=`מעלה ${n} מתוך ${tt}...`});
   if(ok)toast(ok>1?`נשמרו ${ok} תמונות`:'התמונה נשמרה');const m2=$('#d-phmsg');if(m2)m2.textContent=''});
 $('#ph-filter').onchange=renderGal;
